@@ -1,0 +1,29 @@
+{
+    "name": "LCD-Clock Buildenv-ESP",
+    "image": "localhost/buildenv-esp:latest",
+    "mounts": [
+        "source=extensionCache,target=/root/.vscode-server/extensions,type=volume"
+    ],
+    "workspaceMount": "source=${localWorkspaceFolder},target=/root/lcdclock,type=bind",
+    /* the path of workspace folder, which means that this folder will be opened after container is running
+    */
+    "workspaceFolder": "/root/lcdclock",
+    /* mount the VS Code extensions to the target path, and then they don't need to be installed again when rebuilding the container
+    */
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "espressif.esp-idf-extension"
+            ],
+            "settings": {
+                "terminal.integrated.shell.linux": "zsh",
+                "idf.espIdfPath": "${env:IDF_PATH}",
+                "idf.toolsPath": "/root/.espressif/tools"
+            }
+        }
+    },
+    "runArgs": [
+        "--privileged",
+        "--device=/dev/usb"
+    ]
+}
