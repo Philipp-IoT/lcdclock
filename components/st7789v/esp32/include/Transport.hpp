@@ -1,0 +1,36 @@
+#pragma once
+
+#include "ITransport.hpp"
+
+#include "driver/spi_master.h"
+#include "driver/gpio.h"
+
+namespace St7789v
+{
+    struct GpioConfig
+    {
+        gpio_num_t miso;
+        gpio_num_t mosi;
+        gpio_num_t sclk;
+        gpio_num_t cs;
+        gpio_num_t dc;
+        gpio_num_t reset;
+        gpio_num_t backlight;
+    };
+
+    class SpiTransport : public ITransport
+    {
+    public:
+        SpiTransport(const GpioConfig &gpioConfig);
+        virtual ~SpiTransport() = default;
+
+        void Init();
+
+        void Write(const ITransmissionFrame& transmissionFrame) override;
+        void Read(const uint8_t command, std::span<uint8_t> data) override;
+
+    private:
+        GpioConfig mGpioConfig;
+        spi_device_handle_t mSpiHandle;
+    };
+} // namespace St7789v

@@ -84,5 +84,6 @@
     "doxdocgen.file.fileTemplate": "@file ", // Use empty file tag prevents inconsistencies when renaming! Doxygen will insert file name by itself.
     "doxdocgen.file.fileOrder": [
         "file", "date", "author", "empty", "brief"
-    ]
+    ],
+    "editor.inlayHints.enabled": "offUnlessPressed"
 }
