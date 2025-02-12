@@ -25,43 +25,6 @@ using namespace components::StatusLed;
 using namespace St7789v;
 
 namespace{
-    // std::array<TransmissionFrame, 10> InitSequence = {
-    //     /* Memory Data Access Control, MX=MV=1, MY=ML=MH=0, RGB=0 */
-    // {0x36, {(1 << 5) | (1 << 6)}},
-    // /* Interface Pixel Format, 16bits/pixel for RGB/MCU interface */
-    // {0x3A, {0x55}, 1},
-    // /* Porch Setting */
-    // {0xB2, {0x0c, 0x0c, 0x00, 0x33, 0x33}, 5},
-    // /* Gate Control, Vgh=13.65V, Vgl=-10.43V */
-    // {0xB7, {0x45}, 1},
-    // /* VCOM Setting, VCOM=1.175V */
-    // {0xBB, {0x2B}, 1},
-    // /* LCM Control, XOR: BGR, MX, MH */
-    // {0xC0, {0x2C}, 1},
-    // /* VDV and VRH Command Enable, enable=1 */
-    // {0xC2, {0x01, 0xff}, 2},
-    // /* VRH Set, Vap=4.4+... */
-    // {0xC3, {0x11}, 1},
-    // /* VDV Set, VDV=0 */
-    // {0xC4, {0x20}, 1},
-    // /* Frame Rate Control, 60Hz, inversion=0 */
-    // {0xC6, {0x0f}, 1},
-    // /* Power Control 1, AVDD=6.8V, AVCL=-4.8V, VDDS=2.3V */
-    // {0xD0, {0xA4, 0xA1}, 2},
-    // /* Positive Voltage Gamma Control */
-    // {0xE0, {0xD0, 0x00, 0x05, 0x0E, 0x15, 0x0D, 0x37, 0x43, 0x47, 0x09, 0x15, 0x12, 0x16, 0x19}, 14},
-    // /* Negative Voltage Gamma Control */
-    // {0xE1, {0xD0, 0x00, 0x05, 0x0D, 0x0C, 0x06, 0x2D, 0x44, 0x40, 0x0E, 0x1C, 0x18, 0x16, 0x19}, 14},
-    // /* Sleep Out */
-    // {0x11, {0}, 0x80},
-    // /* Display On */
-    // {0x29, {0}, 0x80},
-    // {0, {0}, 0xff}
-    // }
-
-    // Example commands of different lengths
-
-    // Example commands of different lengths
     inline constexpr TransmissionFrameStatic<0x36, false, 0x70> memoryDataAccessControl{}; 
     inline constexpr TransmissionFrameStatic<0x3A, false, 0x05> interfacePixelFormat{}; 
     inline constexpr TransmissionFrameStatic<0xB2, false, 0x0C, 0x0C, 0x00, 0x33, 0x33> porchSetting{};
@@ -84,10 +47,6 @@ namespace{
         vdvAndVrhCommandEnable, vrhSet, vdvSet, frameRateControl, powerControl1, positiveVoltageGammaControl, 
         negativeVoltageGammaControl, m1, sleepOut, displayOn
     );
-
-    //inline constexpr TransmissionFrameStatic<0x2A, false, 0x00, 0x00, 0x00, 0x7F> columnAddressSet{};
-    //inline constexpr TransmissionFrameStatic<0x2B, false, 0x00, 0x00, 0x00, 0x9F> pageAddressSet{};
-
 }
 
 extern "C" void app_main(void)
@@ -146,20 +105,24 @@ extern "C" void app_main(void)
 
         // ESP_LOGI(TAG, "LCD ID: %02X", lcdId[0]);
 
-        for(const auto& frame : commandSequence)
-        {
-            ESP_LOGI(TAG, "Sending command: %02X", frame.get().GetCommand());
-            sTransport.Write(frame);
-        }
+        // for(const auto& frame : commandSequence)
+        // {
+        //     ESP_LOGI(TAG, "Sending command: %02X", frame.get().GetCommand());
+        //     sTransport.Write(frame);
+        // }
 
-        vTaskDelay(pdMS_TO_TICKS(100));
+        // vTaskDelay(pdMS_TO_TICKS(100));
 
-        sTransport.Write(colFrame);
-        sTransport.Write(pageFrame);
-        sTransport.Write(dataFrame);
+        // sTransport.Write(colFrame);
+        // sTransport.Write(pageFrame);
+        // sTransport.Write(dataFrame);
 
-        vTaskDelay(pdMS_TO_TICKS(5000));
+        // vTaskDelay(pdMS_TO_TICKS(5000));
 
+        std::array<uint8_t, 4> lcdId = {};
+        sTransport.Read(0x04, lcdId);
+        ESP_LOGI(TAG, "LCD ID: %02X %02X %02X %02X", lcdId[0], lcdId[1], lcdId[2], lcdId[3]);
+        vTaskDelay(pdMS_TO_TICKS(1000));
 
 
     }
