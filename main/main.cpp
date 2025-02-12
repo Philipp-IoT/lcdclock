@@ -119,9 +119,9 @@ extern "C" void app_main(void)
 
         // vTaskDelay(pdMS_TO_TICKS(5000));
 
-        std::array<uint8_t, 4> lcdId = {};
-        sTransport.Read(0x04, lcdId);
-        ESP_LOGI(TAG, "LCD ID: %02X %02X %02X %02X", lcdId[0], lcdId[1], lcdId[2], lcdId[3]);
+        std::array<uint8_t, 1> lcdId = {};
+        sTransport.Read(0xDA, lcdId);
+        ESP_LOGI(TAG, "LCD ID: %02X", lcdId[0]);
         vTaskDelay(pdMS_TO_TICKS(1000));
 
 
