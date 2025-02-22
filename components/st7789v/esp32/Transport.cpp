@@ -21,13 +21,7 @@ namespace St7789v
         ioConfig.pull_up_en = GPIO_PULLUP_DISABLE;
         gpio_config(&ioConfig);
 
-        ioConfig = {};
-        ioConfig.pin_bit_mask = (1ULL << mGpioConfig.mosi) | (1ULL << mGpioConfig.sclk);
-        ioConfig.mode = GPIO_MODE_OUTPUT;
-        ioConfig.pull_up_en = GPIO_PULLUP_DISABLE;
-        gpio_config(&ioConfig);
-
-        // SPI config
+        // SPI bus config
         spi_bus_config_t busConfig = {};
         busConfig.miso_io_num = -1;
         busConfig.mosi_io_num = mGpioConfig.mosi;
@@ -35,17 +29,7 @@ namespace St7789v
         busConfig.quadwp_io_num = -1;
         busConfig.quadhd_io_num = -1;
         busConfig.max_transfer_sz = 320 * 2 + 8;
-
-        spi_device_interface_config_t devConfig = {};
-        devConfig.clock_speed_hz = 10'000;//20'000'000;
-        devConfig.mode = 0;
-        devConfig.spics_io_num = mGpioConfig.cs;
-        devConfig.queue_size = 7;
-        devConfig.flags = SPI_DEVICE_HALFDUPLEX | SPI_DEVICE_3WIRE;
-        //devConfig.flags = SPI_DEVICE_HALFDUPLEX | SPI_DEVICE_3WIRE;
-
-        //ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &busConfig, SPI_DMA_DISABLED));
-        //ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &devConfig, &mSpiHandle));
+        ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &busConfig, SPI_DMA_DISABLED));
 
         // Reset the display
         gpio_set_level(mGpioConfig.reset, 0);
@@ -59,6 +43,8 @@ namespace St7789v
     {
         esp_err_t ret;
         spi_transaction_t spiTransaction{};
+
+        SetSpiConfigType(SpiConfigType::Write);
 
         spi_device_acquire_bus(mSpiHandle, portMAX_DELAY);
 
@@ -115,97 +101,92 @@ namespace St7789v
 
     void SpiTransport::Read(const uint8_t command, std::span<uint8_t> data)
     {
-        //esp_err_t ret = ESP_OK;
-        // spi_transaction_t spiTransaction{};
+        esp_err_t ret = ESP_OK;
+        spi_transaction_t spiTransaction{};
 
-        // spi_device_acquire_bus(mSpiHandle, portMAX_DELAY);
+        SetSpiConfigType(SpiConfigType::Read);
 
-        // gpio_set_level(mGpioConfig.dc, 0);
+        spi_device_acquire_bus(mSpiHandle, portMAX_DELAY);
 
-        // // First send command
-        // spiTransaction.length = 8;
-        // spiTransaction.rxlength = 0;
-        // spiTransaction.tx_buffer = &command;
-        // spiTransaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
-        // ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction);
-
-        // if (ret != ESP_OK)
-        // {
-        //     ESP_LOGE(TAG, "Could not send command to display!");
-        // }
-        // else
-        // {
-        //     // Now read data
-        //     spiTransaction.length = 0;
-        //     spiTransaction.rxlength = data.size() * 8;
-        //     spiTransaction.rx_buffer = data.data();
-        //     spiTransaction.tx_buffer = 0;
-        //     spiTransaction.flags = 0;
-
-        //     ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction); 
-
-        //     if (ret != ESP_OK)
-        //     {
-        //         ESP_LOGE(TAG, "Could not read data from display!");
-        //     }
-        // }
-
-        // spi_device_release_bus(mSpiHandle);
-
-        // gpio_set_level(mGpioConfig.dc, 0);
-
-        // Now we are gonna bit bang it!
-        
-        // Configure MOSI as output pin
-        gpio_config_t ioConfig = {};
-        ioConfig.pin_bit_mask = (1ULL << mGpioConfig.mosi);
-        ioConfig.mode = GPIO_MODE_OUTPUT;
-        ioConfig.pull_up_en = GPIO_PULLUP_DISABLE;
-        gpio_config(&ioConfig);
-
-        // Set CS and DC to low
-        gpio_set_level(mGpioConfig.cs, 0);
         gpio_set_level(mGpioConfig.dc, 0);
 
-        // Send command
-        for (int i = 0; i < 8; ++i)
+        // First send command
+        spiTransaction.length = 8;
+        spiTransaction.rxlength = 0;
+        spiTransaction.tx_buffer = &command;
+        spiTransaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
+        ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction);
+
+        if (ret != ESP_OK)
         {
-            gpio_set_level(mGpioConfig.mosi, (command >> (7 - i)) & 1);
-            // Delay without scheduling 500 us
-            ets_delay_us(500);
-            gpio_set_level(mGpioConfig.sclk, 1);
-            ets_delay_us(500);
-            gpio_set_level(mGpioConfig.sclk, 0);
+            ESP_LOGE(TAG, "Could not send command to display!");
         }
-
-        // Configure MOSI as output pin
-        ioConfig = {};
-        ioConfig.pin_bit_mask = (1ULL << mGpioConfig.mosi);
-        ioConfig.mode = GPIO_MODE_INPUT;
-        ioConfig.pull_up_en = GPIO_PULLUP_DISABLE;
-        gpio_config(&ioConfig);
-
-        ets_delay_us(1000);
-        
-        // Read in data
-        for (int i = 0; i < data.size(); ++i)
+        else
         {
-            uint8_t byte = 0;
-            for (int j = 0; j < 8; ++j)
+            // Now read data
+            spiTransaction.length = 0;
+            spiTransaction.rxlength = data.size() * 8;
+            spiTransaction.rx_buffer = data.data();
+            spiTransaction.tx_buffer = NULL;
+            spiTransaction.flags = 0;
+
+            ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction); 
+
+            if (ret != ESP_OK)
             {
-                byte |= gpio_get_level(mGpioConfig.mosi) << (7 - j);
-                gpio_set_level(mGpioConfig.sclk, 1);
-                ets_delay_us(500); 
-                gpio_set_level(mGpioConfig.sclk, 0);
-                ets_delay_us(500);
+                ESP_LOGE(TAG, "Could not read data from display!");
             }
-            data[i] = byte;
         }
 
-        // Set CS to high
-        gpio_set_level(mGpioConfig.cs, 1);
+        spi_device_release_bus(mSpiHandle);
 
-        //return ret;
+        gpio_set_level(mGpioConfig.dc, 0);
+
+    }
+
+    SpiConfigType SpiTransport::GetSpiConfigType() const
+    {
+        return mSpiConfigType;
+    }
+
+    void SpiTransport::SetSpiConfigType(SpiConfigType configType)
+    {
+        if ((mSpiConfigType != configType) && (configType != SpiConfigType::Unconfigured))
+        {
+            if (mSpiConfigType != SpiConfigType::Unconfigured)
+            {
+                ESP_ERROR_CHECK(spi_bus_remove_device(mSpiHandle));
+            }
+
+            spi_device_interface_config_t devConfig = {};
+            devConfig.clock_speed_hz = 10'000'000;
+            devConfig.mode = 0;
+            devConfig.spics_io_num = mGpioConfig.cs;
+            devConfig.queue_size = 7;
+            devConfig.flags = SPI_DEVICE_HALFDUPLEX | SPI_DEVICE_3WIRE;
+            devConfig.address_bits = 0;
+            devConfig.command_bits = 0;
+            
+            if(configType == SpiConfigType::Read)
+            {
+                // For reading, a 3 wire half-duplex SPI device is needed
+                // In esp-idf, this does not support DMA transmission,
+                // which is fine for reading, as only small amounts of data
+                // are read (i.e., the ID of the display)
+
+                devConfig.flags = SPI_DEVICE_HALFDUPLEX | SPI_DEVICE_3WIRE;
+            }
+            else if(configType == SpiConfigType::Write)
+            {
+                // Disable the 2 wire half-duplex mode. As only MOSI is set in the driver,
+                // no data is sampled in from device, which is fine for writing.
+                devConfig.flags = 0;
+            }
+
+            ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &devConfig, &mSpiHandle));
+
+            mSpiConfigType = configType;
+        }
     }
 
 } // namespace St7789v
