@@ -18,6 +18,13 @@ namespace St7789v
         gpio_num_t backlight;
     };
 
+    enum class SpiConfigType
+    {
+        Unconfigured,
+        Read,
+        Write,
+    };
+
     class SpiTransport : public ITransport
     {
     public:
@@ -29,7 +36,11 @@ namespace St7789v
         void Write(const ITransmissionFrame& transmissionFrame) override;
         void Read(const uint8_t command, std::span<uint8_t> data) override;
 
+        SpiConfigType GetSpiConfigType() const;
+        void SetSpiConfigType(SpiConfigType configType);
+
     private:
+        SpiConfigType mSpiConfigType{SpiConfigType::Unconfigured};
         GpioConfig mGpioConfig;
         spi_device_handle_t mSpiHandle;
     };
