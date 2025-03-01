@@ -92,10 +92,16 @@ extern "C" void app_main(void)
     const uint16_t randomColor = std::rand() % 0xFFFF;
     
     static std::array<uint8_t, width*height*2> data = {};
-    std::transform(data.begin(), data.end(), data.begin(), [n = 0, &randomColor](uint8_t) mutable {
-        return (n++ % 2 == 0) ? (randomColor & 0xFF) : randomColor >> 8;
-    });
-    //static TransmissionFrame dataFrame{0x2c, std::span<const uint8_t>(data)};
+    // std::transform(data.begin(), data.end(), data.begin(), [n = 0, &randomColor](uint8_t) mutable {
+    //     return (n++ % 2 == 0) ? (randomColor & 0xFF) : randomColor >> 8;
+    // });
+    // Set data sequentially to 0x1234
+    for (size_t i = 0; i < data.size(); i += 2)
+    {
+        data[i] = 0xFF;
+        data[i + 1] = 0xFF;
+    }
+    static TransmissionFrame dataFrame{0x2c, std::span<const uint8_t>(data)};
 
     while(1)
     {
@@ -115,13 +121,13 @@ extern "C" void app_main(void)
 
         sTransport.Write(colFrame);
         sTransport.Write(pageFrame);
-        //sTransport.Write(dataFrame);
+        sTransport.Write(dataFrame);
         // Transfer buffer line by line
-        for (uint16_t i = 0; i < height; i++)
-        {
-            TransmissionFrame dataFrame{0x2c, std::span<const uint8_t>(data.data() + i * width * 2, width * 2)};
-            sTransport.Write(dataFrame);
-        }
+        // for (uint16_t i = 0; i < height; i++)
+        // {
+        //     TransmissionFrame dataFrame{0x2c, std::span<const uint8_t>(data.data() + i * width * 2, width * 2)};
+        //     sTransport.Write(dataFrame);
+        // }
 
         vTaskDelay(pdMS_TO_TICKS(5000));
 
