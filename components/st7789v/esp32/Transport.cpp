@@ -28,8 +28,8 @@ namespace St7789v
         busConfig.sclk_io_num = mGpioConfig.sclk;
         busConfig.quadwp_io_num = -1;
         busConfig.quadhd_io_num = -1;
-        busConfig.max_transfer_sz = 320 * 2 + 8;
-        ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &busConfig, SPI_DMA_DISABLED));
+        busConfig.max_transfer_sz = 4000;
+        ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &busConfig, SPI_DMA_CH_AUTO));
 
         // Reset the display
         gpio_set_level(mGpioConfig.reset, 0);
@@ -53,7 +53,9 @@ namespace St7789v
         // First send command
         spiTransaction.length = 8;
         spiTransaction.rxlength = 0;
+        spiTransaction.rx_buffer = NULL;
         spiTransaction.tx_buffer = &command;
+        spiTransaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
 
         gpio_set_level(mGpioConfig.dc, 0);
         ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction);
@@ -65,17 +67,9 @@ namespace St7789v
         }
         else
         {
-            // for(auto it = transmissionFrame.GetData().begin(); it != transmissionFrame.GetData().end(); ++it)
-            // {
-            //     const auto &byte = *it;
+            ESP_LOGI(TAG, "Trying to send data to display %d, %d", transmissionFrame.GetData().size(), transmissionFrame.GetData().size() * 8);
 
-            //     spiTransaction.length = 8;
-            //     spiTransaction.rxlength = 0;
-            //     spiTransaction.tx_buffer = &byte;
-
-            //     ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction);
-            // 
-            spiTransaction.rx_buffer = const_cast<uint8_t *>(transmissionFrame.GetData().data());
+            spiTransaction.tx_buffer = const_cast<uint8_t *>(transmissionFrame.GetData().data());
             spiTransaction.length = transmissionFrame.GetData().size() * 8;
             spiTransaction.flags = 0;
 
@@ -163,7 +157,6 @@ namespace St7789v
             devConfig.mode = 0;
             devConfig.spics_io_num = mGpioConfig.cs;
             devConfig.queue_size = 7;
-            devConfig.flags = SPI_DEVICE_HALFDUPLEX | SPI_DEVICE_3WIRE;
             devConfig.address_bits = 0;
             devConfig.command_bits = 0;
             
@@ -180,7 +173,7 @@ namespace St7789v
             {
                 // Disable the 2 wire half-duplex mode. As only MOSI is set in the driver,
                 // no data is sampled in from device, which is fine for writing.
-                devConfig.flags = 0;
+                devConfig.flags = SPI_DEVICE_HALFDUPLEX;
             }
 
             ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &devConfig, &mSpiHandle));

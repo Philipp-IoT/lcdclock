@@ -95,34 +95,37 @@ extern "C" void app_main(void)
     std::transform(data.begin(), data.end(), data.begin(), [n = 0, &randomColor](uint8_t) mutable {
         return (n++ % 2 == 0) ? (randomColor & 0xFF) : randomColor >> 8;
     });
-    static TransmissionFrame dataFrame{0x2c, std::span<const uint8_t>(data)};
+    //static TransmissionFrame dataFrame{0x2c, std::span<const uint8_t>(data)};
 
     while(1)
     {
-        // vTaskDelay(pdMS_TO_TICKS(1000));
+
         // std::array<uint8_t, 1> lcdId = {};
         // sTransport.Read(0xDA, lcdId);
-
         // ESP_LOGI(TAG, "LCD ID: %02X", lcdId[0]);
+        // vTaskDelay(pdMS_TO_TICKS(1000));
 
-        // for(const auto& frame : commandSequence)
-        // {
-        //     ESP_LOGI(TAG, "Sending command: %02X", frame.get().GetCommand());
-        //     sTransport.Write(frame);
-        // }
+        for(const auto& frame : commandSequence)
+        {
+            ESP_LOGI(TAG, "Sending command: %02X", frame.get().GetCommand());
+            sTransport.Write(frame);
+        }
 
-        // vTaskDelay(pdMS_TO_TICKS(100));
+        vTaskDelay(pdMS_TO_TICKS(100));
 
-        // sTransport.Write(colFrame);
-        // sTransport.Write(pageFrame);
-        // sTransport.Write(dataFrame);
+        sTransport.Write(colFrame);
+        sTransport.Write(pageFrame);
+        //sTransport.Write(dataFrame);
+        // Transfer buffer line by line
+        for (uint16_t i = 0; i < height; i++)
+        {
+            TransmissionFrame dataFrame{0x2c, std::span<const uint8_t>(data.data() + i * width * 2, width * 2)};
+            sTransport.Write(dataFrame);
+        }
 
-        // vTaskDelay(pdMS_TO_TICKS(5000));
+        vTaskDelay(pdMS_TO_TICKS(5000));
 
-        std::array<uint8_t, 1> lcdId = {};
-        sTransport.Read(0xDA, lcdId);
-        ESP_LOGI(TAG, "LCD ID: %02X", lcdId[0]);
-        vTaskDelay(pdMS_TO_TICKS(1000));
+
 
 
     }
