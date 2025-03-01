@@ -85,5 +85,6 @@
     "doxdocgen.file.fileOrder": [
         "file", "date", "author", "empty", "brief"
     ],
-    "editor.inlayHints.enabled": "offUnlessPressed"
+    "editor.inlayHints.enabled": "offUnlessPressed",
+    "idf.pythonInstallPath": "/usr/bin/python3"
 }
