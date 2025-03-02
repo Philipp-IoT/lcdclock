@@ -23,6 +23,7 @@ static const char *TAG = "example";
 
 using namespace components::StatusLed;
 using namespace St7789v;
+using namespace St7789v::Esp32;
 
 namespace{
 
@@ -55,8 +56,7 @@ extern "C" void app_main(void)
 
     std::unique_ptr<NeoPixel> sStatusLed = std::make_unique<NeoPixel>(GPIO_NUM_8);
 
-    static SpiTransport sTransport{{.miso = GPIO_NUM_4,
-                                    .mosi = GPIO_NUM_4,
+    static SpiTransport sTransport{{.mosi = GPIO_NUM_4,
                                     .sclk = GPIO_NUM_5,
                                     .cs = GPIO_NUM_1,
                                     .dc = GPIO_NUM_2,
