@@ -73,6 +73,6 @@ namespace St7789v::Esp32
         spi_device_handle_t mSpiHandle;
 
         // DMA chunk size for transmission
-        static constexpr inline uint32_t DMA_TX_CHUNK_SIZE = 1024;
+        static constexpr inline uint32_t DMA_TX_CHUNK_SIZE = 4092; // 4092 bytes is the maximum size for a single DMA transfer
     };
 }

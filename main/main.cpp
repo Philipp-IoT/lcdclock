@@ -107,6 +107,18 @@ extern "C" void app_main(void)
     }
     static TransmissionFrameConst dataFrame{0x2c, std::span<const uint8_t>(data)};
 
+    std::array<uint8_t, 1> idData = {0};
+    TransmissionFrame idFrame{0xDA, std::span<uint8_t>(idData)};
+    sTransport.Read(idFrame);
+    ESP_LOGI(TAG, "Display ID: %02X", idData[0]);
+
+    std::array<uint8_t, 4> idDataLong = {0};
+    TransmissionFrame idFrameLong{0x04, std::span<uint8_t>(idDataLong)};
+    sTransport.Read(idFrameLong);
+    ESP_LOGI(TAG, "Display ID: %02X %02X %02X %02X", idDataLong[0], idDataLong[1], idDataLong[2], idDataLong[3]);
+
+    vTaskDelay(pdMS_TO_TICKS(2500));
+
     for(const auto& frame : commandSequence)
     {
         ESP_LOGI(TAG, "Sending command: %02X", frame.get().GetCommand());
