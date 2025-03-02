@@ -1,10 +1,15 @@
+/**
+ * @file 
+ * @date 2025-03-02
+ * @author Philipp Bolte (philipp@bolte.engineer)
+ */
 #include "Transport.hpp"
 #include "esp_log.h"
 #include <rom/ets_sys.h>
 
 static constexpr char TAG[] = "st7789v";
 
-namespace St7789v
+namespace St7789v::Esp32
 {
 
     SpiTransport::SpiTransport(const GpioConfig &gpioConfig)
@@ -249,4 +254,4 @@ namespace St7789v
         }
     }
 
-} // namespace St7789v
+} // namespace St7789v::Esp32
