@@ -8,21 +8,21 @@
 namespace St7789v
 {
 
-    struct ITransmissionFrame
+    struct ITransmissionFrameConst
     {
-        virtual constexpr ~ITransmissionFrame() = default;
+        virtual constexpr ~ITransmissionFrameConst() = default;
         virtual uint8_t GetCommand() const = 0;
         virtual bool HasDelay() const = 0;
         virtual std::span<const uint8_t> GetData() const = 0;
     };
 
-    struct TransmissionFrame : public ITransmissionFrame
+    struct TransmissionFrameConst : public ITransmissionFrameConst
     {
-        uint8_t command;
+        const uint8_t command;
         bool delay;
         std::span<const uint8_t> data;
 
-        constexpr TransmissionFrame(uint8_t command, std::span<const uint8_t> data) : command(command), data(data) {}
+        constexpr TransmissionFrameConst(uint8_t command, std::span<const uint8_t> data) : command(command), data(data) {}
 
         uint8_t GetCommand() const override { return command; }
 
@@ -32,7 +32,7 @@ namespace St7789v
     };
 
     template <uint8_t Cmd, bool Delay, uint8_t... Bytes>
-    struct TransmissionFrameStatic final : public ITransmissionFrame {
+    struct TransmissionFrameStatic final : public ITransmissionFrameConst {
         static constexpr std::array<uint8_t, sizeof...(Bytes)> storage = {Bytes...};
 
         uint8_t GetCommand() const override { return Cmd; }
@@ -48,7 +48,7 @@ namespace St7789v
     template <class... Ts>
     inline constexpr auto MakeCommandSequence(Ts&&... frames)
     {
-        return std::array<std::reference_wrapper<const ITransmissionFrame>, sizeof...(Ts)>{
+        return std::array<std::reference_wrapper<const ITransmissionFrameConst>, sizeof...(Ts)>{
             std::cref(frames)...
         };
     }
@@ -58,7 +58,7 @@ namespace St7789v
     public:
         virtual ~ITransport() = default;
         
-        virtual void Write(const ITransmissionFrame& transmissionFrame) = 0;
+        virtual void Write(const ITransmissionFrameConst& transmissionFrame) = 0;
         virtual void Read(const uint8_t command, std::span<uint8_t> data) = 0;
 
     };
