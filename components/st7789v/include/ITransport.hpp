@@ -16,19 +16,22 @@ namespace St7789v
         virtual std::span<const uint8_t> GetData() const = 0;
     };
 
-    struct TransmissionFrameConst : public ITransmissionFrameConst
+    class TransmissionFrameConst : public ITransmissionFrameConst
     {
-        const uint8_t command;
-        bool delay;
-        std::span<const uint8_t> data;
-
-        constexpr TransmissionFrameConst(uint8_t command, std::span<const uint8_t> data) : command(command), data(data) {}
+    public:
+        constexpr TransmissionFrameConst(uint8_t command, std::span<const uint8_t> data)
+            : command(command), data(data) {}
 
         uint8_t GetCommand() const override { return command; }
 
         bool HasDelay() const override { return false; }
 
         std::span<const uint8_t> GetData() const override { return data; }
+
+    private:
+        const uint8_t command;
+        bool delay;
+        std::span<const uint8_t> data;
     };
 
     template <uint8_t Cmd, bool Delay, uint8_t... Bytes>
@@ -42,6 +45,33 @@ namespace St7789v
         std::span<const uint8_t> GetData() const override {
             return std::span<const uint8_t>(storage.data(), storage.size());
         }
+    };
+
+    struct ITransmissionFrame : public ITransmissionFrameConst
+    {
+        using ITransmissionFrameConst::GetData;
+        
+        virtual std::span<uint8_t> GetData() = 0;
+    };
+
+    class TransmissionFrame : public ITransmissionFrame
+    {
+    public:
+        TransmissionFrame(uint8_t command, std::span<uint8_t> data)
+            : command(command), data(data) {}
+
+        uint8_t GetCommand() const override { return command; }
+
+        bool HasDelay() const override { return delay; }
+
+        std::span<const uint8_t> GetData() const override { return data; }
+
+        std::span<uint8_t> GetData() override { return data; }
+
+    private:
+        const uint8_t command;
+        bool delay;
+        std::span<uint8_t> data;
     };
 
     // Store them in an array of reference_wrappers pointing to ITransmissionFrame
@@ -59,7 +89,7 @@ namespace St7789v
         virtual ~ITransport() = default;
         
         virtual void Write(const ITransmissionFrameConst& transmissionFrame) = 0;
-        virtual void Read(const uint8_t command, std::span<uint8_t> data) = 0;
+        virtual void Read(ITransmissionFrame& transmissionFrame) = 0;
 
     };
 } // namespace St7789v

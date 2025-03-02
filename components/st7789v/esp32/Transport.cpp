@@ -158,7 +158,7 @@ namespace St7789v
         vTaskDelay(pdMS_TO_TICKS(0));
     }
 
-    void SpiTransport::Read(const uint8_t command, std::span<uint8_t> data)
+    void SpiTransport::Read(ITransmissionFrame& data)
     {
         esp_err_t ret = ESP_OK;
         spi_transaction_t spiTransaction{};
@@ -169,10 +169,12 @@ namespace St7789v
 
         gpio_set_level(mGpioConfig.dc, 0);
 
+        const uint8_t cmd = data.GetCommand();
+
         // First send command
         spiTransaction.length = 8;
         spiTransaction.rxlength = 0;
-        spiTransaction.tx_buffer = &command;
+        spiTransaction.tx_buffer = &cmd;
         spiTransaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
         ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction);
 
@@ -184,8 +186,8 @@ namespace St7789v
         {
             // Now read data
             spiTransaction.length = 0;
-            spiTransaction.rxlength = data.size() * 8;
-            spiTransaction.rx_buffer = data.data();
+            spiTransaction.rxlength = data.GetData().size() * 8;
+            spiTransaction.rx_buffer = data.GetData().data();
             spiTransaction.tx_buffer = NULL;
             spiTransaction.flags = 0;
 
