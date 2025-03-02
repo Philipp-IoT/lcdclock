@@ -33,7 +33,7 @@ namespace St7789v
 
         void Init();
 
-        void Write(const ITransmissionFrame& transmissionFrame) override;
+        void Write(const ITransmissionFrameConst& transmissionFrame) override;
         void Read(const uint8_t command, std::span<uint8_t> data) override;
 
         SpiConfigType GetSpiConfigType() const;

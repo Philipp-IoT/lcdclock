@@ -46,7 +46,7 @@ namespace{
     inline constexpr auto commandSequence = MakeCommandSequence(
         cmd1, cmd2, cmd3, cmd4, cmd5, cmd6, cmd7, cmd8, cmd9, cmd10, cmd11, cmd12, cmd13, cmd14, cmd15, cmd16
     );
-    
+
 }
 
 extern "C" void app_main(void)
@@ -84,10 +84,10 @@ extern "C" void app_main(void)
     uint8_t y1Low = (yOffset + height - 1) & 0xFF;
 
     static const uint8_t colData[] = {x0High, x0Low, x1High, x1Low};
-    static TransmissionFrame colFrame{0x2a, std::span<const uint8_t>(colData)};
+    static TransmissionFrameConst colFrame{0x2a, std::span<const uint8_t>(colData)};
 
     static const uint8_t pageData[] = {y0High, y0Low, y1High, y1Low};
-    static TransmissionFrame pageFrame{0x2b, std::span<const uint8_t>(pageData)};
+    static TransmissionFrameConst pageFrame{0x2b, std::span<const uint8_t>(pageData)};
 
     const uint16_t randomColor = std::rand() % 0xFFFF;
     
@@ -105,7 +105,7 @@ extern "C" void app_main(void)
         data[i + 1] = color_index >> 8;
         color_index+=64;
     }
-    static TransmissionFrame dataFrame{0x2c, std::span<const uint8_t>(data)};
+    static TransmissionFrameConst dataFrame{0x2c, std::span<const uint8_t>(data)};
 
     for(const auto& frame : commandSequence)
     {

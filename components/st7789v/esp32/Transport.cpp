@@ -39,7 +39,7 @@ namespace St7789v
 
     }
 
-    void SpiTransport::Write(const ITransmissionFrame &transmissionFrame) 
+    void SpiTransport::Write(const ITransmissionFrameConst &transmissionFrame) 
     {
         esp_err_t ret;
         //spi_transaction_t spiTransaction{};
