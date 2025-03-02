@@ -28,7 +28,7 @@ namespace St7789v
         busConfig.sclk_io_num = mGpioConfig.sclk;
         busConfig.quadwp_io_num = -1;
         busConfig.quadhd_io_num = -1;
-        busConfig.max_transfer_sz = 4000;
+        busConfig.max_transfer_sz = 0; // Use default
         ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &busConfig, SPI_DMA_CH_AUTO));
 
         // Reset the display
@@ -42,47 +42,112 @@ namespace St7789v
     void SpiTransport::Write(const ITransmissionFrame &transmissionFrame) 
     {
         esp_err_t ret;
-        spi_transaction_t spiTransaction{};
+        //spi_transaction_t spiTransaction{};
+        spi_transaction_t *rtrans;
 
         SetSpiConfigType(SpiConfigType::Write);
 
         spi_device_acquire_bus(mSpiHandle, portMAX_DELAY);
 
-        uint8_t command = transmissionFrame.GetCommand();
+        uint32_t dataTransmissionCount = 1 + (transmissionFrame.GetData().size()) / DMA_TX_CHUNK_SIZE;
+        uint32_t totalTransmissionCount = 1 + dataTransmissionCount;
+        ESP_LOGI(TAG, "Required transmissions: %lu", totalTransmissionCount);
+
+        // Create a vector of spi_transaction_t
+        std::vector<spi_transaction_t> spiTransactions(totalTransmissionCount);
 
         // First send command
-        spiTransaction.length = 8;
-        spiTransaction.rxlength = 0;
-        spiTransaction.rx_buffer = NULL;
-        spiTransaction.tx_buffer = &command;
-        spiTransaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
+        uint8_t command = transmissionFrame.GetCommand();
+        spiTransactions[0].length = 8;
+        spiTransactions[0].rxlength = 0;
+        spiTransactions[0].rx_buffer = NULL;
+        spiTransactions[0].tx_buffer = &command;
 
+        // Now send data
+        for (size_t i = 0; i < dataTransmissionCount; i++)
+        {
+            uint32_t length = DMA_TX_CHUNK_SIZE;
+            if (i == dataTransmissionCount - 1)
+            {
+                length = transmissionFrame.GetData().size() % DMA_TX_CHUNK_SIZE;
+                ESP_LOGI(TAG, "Last transmission length: %lu", length);
+            }
+            spiTransactions[1 + i].length = length * 8;
+            spiTransactions[1 + i].rxlength = 0;
+            spiTransactions[1 + i].rx_buffer = NULL;
+            spiTransactions[1 + i].tx_buffer = const_cast<uint8_t *>(transmissionFrame.GetData().data() + i * DMA_TX_CHUNK_SIZE);
+        }
+
+        // Fist send command, with DC low
         gpio_set_level(mGpioConfig.dc, 0);
-        ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction);
-        gpio_set_level(mGpioConfig.dc, 1);
-
+        ret = spi_device_queue_trans(mSpiHandle, &spiTransactions[0], portMAX_DELAY);
+        if (ret != ESP_OK)
+        {
+            ESP_LOGE(TAG, "Could not queue command to display!");
+        }
+        ret = spi_device_get_trans_result(mSpiHandle, &rtrans, portMAX_DELAY);
         if (ret != ESP_OK)
         {
             ESP_LOGE(TAG, "Could not send command to display!");
         }
-        else
+        gpio_set_level(mGpioConfig.dc, 1);
+
+        // Now queue all the data
+        for (size_t i = 0; i < dataTransmissionCount; i++)
         {
-            ESP_LOGI(TAG, "Trying to send data to display %d, %d", transmissionFrame.GetData().size(), transmissionFrame.GetData().size() * 8);
-
-            spiTransaction.tx_buffer = const_cast<uint8_t *>(transmissionFrame.GetData().data());
-            spiTransaction.length = transmissionFrame.GetData().size() * 8;
-            spiTransaction.flags = 0;
-
-            ret = spi_device_queue_trans(mSpiHandle, &spiTransaction, portMAX_DELAY);
-
+            ret = spi_device_queue_trans(mSpiHandle, &spiTransactions[1+i], portMAX_DELAY);
             if (ret != ESP_OK)
             {
-                ESP_LOGE(TAG, "Could not queue data to display!");
+                ESP_LOGE(TAG, "Could not queue data %u to display!", i);
             }
-            spi_transaction_t *rtrans;
-            ret = spi_device_get_trans_result(mSpiHandle, &rtrans, portMAX_DELAY);
-
         }
+
+        // Wait for all transactions to finish
+        for (size_t i = 0; i < dataTransmissionCount; i++)
+        {
+            ret = spi_device_get_trans_result(mSpiHandle, &rtrans, 100);
+            if (ret != ESP_OK)
+            {
+                ESP_LOGE(TAG, "Could not send packet %u to display!", i);
+            }
+        }
+
+
+        // uint8_t command = transmissionFrame.GetCommand();
+
+        // // First send command
+        // spiTransaction.length = 8;
+        // spiTransaction.rxlength = 0;
+        // spiTransaction.rx_buffer = NULL;
+        // spiTransaction.tx_buffer = &command;
+        // spiTransaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
+
+        // gpio_set_level(mGpioConfig.dc, 0);
+        // ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction);
+        // gpio_set_level(mGpioConfig.dc, 1);
+
+        // if (ret != ESP_OK)
+        // {
+        //     ESP_LOGE(TAG, "Could not send command to display!");
+        // }
+        // else
+        // {
+        //     ESP_LOGI(TAG, "Trying to send data to display %d, %d", transmissionFrame.GetData().size(), transmissionFrame.GetData().size() * 8);
+
+        //     spiTransaction.tx_buffer = const_cast<uint8_t *>(transmissionFrame.GetData().data());
+        //     spiTransaction.length = transmissionFrame.GetData().size() * 8;
+        //     spiTransaction.flags = 0;
+
+        //     ret = spi_device_queue_trans(mSpiHandle, &spiTransaction, portMAX_DELAY);
+
+        //     if (ret != ESP_OK)
+        //     {
+        //         ESP_LOGE(TAG, "Could not queue data to display!");
+        //     }
+        //     spi_transaction_t *rtrans;
+        //     ret = spi_device_get_trans_result(mSpiHandle, &rtrans, portMAX_DELAY);
+
+        // }
         spi_device_release_bus(mSpiHandle);
 
         if (transmissionFrame.HasDelay())
@@ -156,7 +221,7 @@ namespace St7789v
             devConfig.clock_speed_hz = 10'000'000;
             devConfig.mode = 0;
             devConfig.spics_io_num = mGpioConfig.cs;
-            devConfig.queue_size = 7;
+            devConfig.queue_size = 128;
             devConfig.address_bits = 0;
             devConfig.command_bits = 0;
             

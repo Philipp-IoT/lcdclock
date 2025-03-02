@@ -43,5 +43,7 @@ namespace St7789v
         SpiConfigType mSpiConfigType{SpiConfigType::Unconfigured};
         GpioConfig mGpioConfig;
         spi_device_handle_t mSpiHandle;
+
+        static constexpr inline uint32_t DMA_TX_CHUNK_SIZE = 1024;
     };
 } // namespace St7789v

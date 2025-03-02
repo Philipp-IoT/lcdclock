@@ -25,28 +25,28 @@ using namespace components::StatusLed;
 using namespace St7789v;
 
 namespace{
-    inline constexpr TransmissionFrameStatic<0x36, false, 0x70> memoryDataAccessControl{}; 
-    inline constexpr TransmissionFrameStatic<0x3A, false, 0x05> interfacePixelFormat{}; 
-    inline constexpr TransmissionFrameStatic<0xB2, false, 0x0C, 0x0C, 0x00, 0x33, 0x33> porchSetting{};
-    inline constexpr TransmissionFrameStatic<0xB7, false, 0x35> gateControl{};
-    inline constexpr TransmissionFrameStatic<0xBB, false, 0x19> vcomSetting{};
-    inline constexpr TransmissionFrameStatic<0xC0, false, 0x2C> lcmControl{};
-    inline constexpr TransmissionFrameStatic<0xC2, false, 0x01> vdvAndVrhCommandEnable{};
-    inline constexpr TransmissionFrameStatic<0xC3, false, 0x12> vrhSet{};
-    inline constexpr TransmissionFrameStatic<0xC4, false, 0x20> vdvSet{};
-    inline constexpr TransmissionFrameStatic<0xC6, false, 0x0F> frameRateControl{};
-    inline constexpr TransmissionFrameStatic<0xD0, false, 0xA4, 0xA1> powerControl1{};
-    inline constexpr TransmissionFrameStatic<0xE0, false, 0xD0, 0x04, 0x0D, 0x11, 0x13, 0x2B, 0x3F, 0x54, 0x4C, 0x18, 0x0D, 0x0B, 0x1F, 0x23> positiveVoltageGammaControl{};
-    inline constexpr TransmissionFrameStatic<0xE1, false, 0xD0, 0x04, 0x0C, 0x11, 0x13, 0x2c, 0x3f, 0x44, 0x51, 0x2f, 0x1f, 0x1f, 0x20, 0x23> negativeVoltageGammaControl{};
-    inline constexpr TransmissionFrameStatic<0x21, true> m1{};
-    inline constexpr TransmissionFrameStatic<0x11, true> sleepOut{};  // Sleep Out
-    inline constexpr TransmissionFrameStatic<0x29, true> displayOn{};  // Display On
+
+    inline constexpr TransmissionFrameStatic<0x36, false, 0x70> cmd1{}; 
+    inline constexpr TransmissionFrameStatic<0x3A, false, 0x05> cmd2{}; 
+    inline constexpr TransmissionFrameStatic<0xB2, false, 0x0C, 0x0C, 0x00, 0x33, 0x33> cmd3{};
+    inline constexpr TransmissionFrameStatic<0xB7, false, 0x35> cmd4{};
+    inline constexpr TransmissionFrameStatic<0xBB, false, 0x19> cmd5{};
+    inline constexpr TransmissionFrameStatic<0xC0, false, 0x2C> cmd6{};
+    inline constexpr TransmissionFrameStatic<0xC2, false, 0x01> cmd7{};
+    inline constexpr TransmissionFrameStatic<0xC3, false, 0x12> cmd8{};
+    inline constexpr TransmissionFrameStatic<0xC4, false, 0x20> cmd9{};
+    inline constexpr TransmissionFrameStatic<0xC6, false, 0x0F> cmd10{};
+    inline constexpr TransmissionFrameStatic<0xD0, false, 0xA4, 0xA1> cmd11{};
+    inline constexpr TransmissionFrameStatic<0xE0, false, 0xD0, 0x04, 0x0D, 0x11, 0x13, 0x2B, 0x3F, 0x54, 0x4C, 0x18, 0x0D, 0x0B, 0x1F, 0x23> cmd12{};
+    inline constexpr TransmissionFrameStatic<0xE1, false, 0xD0, 0x04, 0x0C, 0x11, 0x13, 0x2c, 0x3f, 0x44, 0x51, 0x2f, 0x1f, 0x1f, 0x20, 0x23> cmd13{};
+    inline constexpr TransmissionFrameStatic<0x21, true> cmd14{};
+    inline constexpr TransmissionFrameStatic<0x11, true> cmd15{};  // Sleep Out
+    inline constexpr TransmissionFrameStatic<0x29, true> cmd16{};  // Display On
 
     inline constexpr auto commandSequence = MakeCommandSequence(
-        memoryDataAccessControl, interfacePixelFormat, porchSetting, gateControl, vcomSetting, lcmControl, 
-        vdvAndVrhCommandEnable, vrhSet, vdvSet, frameRateControl, powerControl1, positiveVoltageGammaControl, 
-        negativeVoltageGammaControl, m1, sleepOut, displayOn
+        cmd1, cmd2, cmd3, cmd4, cmd5, cmd6, cmd7, cmd8, cmd9, cmd10, cmd11, cmd12, cmd13, cmd14, cmd15, cmd16
     );
+    
 }
 
 extern "C" void app_main(void)
@@ -96,28 +96,25 @@ extern "C" void app_main(void)
     //     return (n++ % 2 == 0) ? (randomColor & 0xFF) : randomColor >> 8;
     // });
     // Set data sequentially to 0x1234
+
+    uint16_t color_index = 0;
+
     for (size_t i = 0; i < data.size(); i += 2)
     {
-        data[i] = 0xFF;
-        data[i + 1] = 0xFF;
+        data[i] = color_index & 0xFF;
+        data[i + 1] = color_index >> 8;
+        color_index+=64;
     }
     static TransmissionFrame dataFrame{0x2c, std::span<const uint8_t>(data)};
 
+    for(const auto& frame : commandSequence)
+    {
+        ESP_LOGI(TAG, "Sending command: %02X", frame.get().GetCommand());
+        sTransport.Write(frame);
+    }
+
     while(1)
     {
-
-        // std::array<uint8_t, 1> lcdId = {};
-        // sTransport.Read(0xDA, lcdId);
-        // ESP_LOGI(TAG, "LCD ID: %02X", lcdId[0]);
-        // vTaskDelay(pdMS_TO_TICKS(1000));
-
-        for(const auto& frame : commandSequence)
-        {
-            ESP_LOGI(TAG, "Sending command: %02X", frame.get().GetCommand());
-            sTransport.Write(frame);
-        }
-
-        vTaskDelay(pdMS_TO_TICKS(100));
 
         sTransport.Write(colFrame);
         sTransport.Write(pageFrame);
@@ -129,7 +126,37 @@ extern "C" void app_main(void)
         //     sTransport.Write(dataFrame);
         // }
 
-        vTaskDelay(pdMS_TO_TICKS(5000));
+        color_index+=64;
+        if (color_index > 1536)
+        {
+            color_index = 0;
+        }
+        auto indexToRGB565 = [](uint16_t index) -> uint16_t {
+            uint8_t r = 0, g = 0, b = 0;
+            uint16_t segment = index % 1536; // 256 * 6
+        
+            switch (segment / 256) {
+                case 0: r = 255; g = segment % 256; b = 0; break; // Red to Yellow
+                case 1: r = 255 - (segment % 256); g = 255; b = 0; break; // Yellow to Green
+                case 2: r = 0; g = 255; b = segment % 256; break; // Green to Cyan
+                case 3: r = 0; g = 255 - (segment % 256); b = 255; break; // Cyan to Blue
+                case 4: r = segment % 256; g = 0; b = 255; break; // Blue to Magenta
+                case 5: r = 255; g = 0; b = 255 - (segment % 256); break; // Magenta to Red
+            }
+
+            uint16_t rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
+        
+            return rgb565;
+        };
+        uint16_t color = indexToRGB565(color_index);
+
+        for (size_t i = 0; i < data.size(); i += 2)
+        {
+            data[i] = color >> 8;
+            data[i + 1] = color & 0xFF;
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(500));
 
 
 
