@@ -46,8 +46,7 @@ namespace St7789v::Esp32
 
     void SpiTransport::Write(const ITransmissionFrameConst &transmissionFrame) 
     {
-        esp_err_t ret;
-        //spi_transaction_t spiTransaction{};
+        esp_err_t ret = ESP_OK;
         spi_transaction_t *rtrans;
 
         SetSpiConfigType(SpiConfigType::Write);
@@ -85,74 +84,37 @@ namespace St7789v::Esp32
 
         // Fist send command, with DC low
         gpio_set_level(mGpioConfig.dc, 0);
-        ret = spi_device_queue_trans(mSpiHandle, &spiTransactions[0], portMAX_DELAY);
-        if (ret != ESP_OK)
-        {
-            ESP_LOGE(TAG, "Could not queue command to display!");
-        }
-        ret = spi_device_get_trans_result(mSpiHandle, &rtrans, portMAX_DELAY);
+        ret = spi_device_transmit(mSpiHandle, &spiTransactions[0]);
         if (ret != ESP_OK)
         {
             ESP_LOGE(TAG, "Could not send command to display!");
         }
         gpio_set_level(mGpioConfig.dc, 1);
 
-        // Now queue all the data
-        for (size_t i = 0; i < dataTransmissionCount; i++)
+        if (ret == ESP_OK)
         {
-            ret = spi_device_queue_trans(mSpiHandle, &spiTransactions[1+i], portMAX_DELAY);
-            if (ret != ESP_OK)
+            // Now queue all the data
+            for (size_t i = 0; i < dataTransmissionCount; i++)
             {
-                ESP_LOGE(TAG, "Could not queue data %u to display!", i);
+                ret = spi_device_queue_trans(mSpiHandle, &spiTransactions[1 + i], portMAX_DELAY);
+                if (ret != ESP_OK)
+                {
+                    ESP_LOGE(TAG, "Could not queue data %u to display!", i);
+                    break;
+                }
+            }
+
+            // Wait for all transactions to finish
+            for (size_t i = 0; i < dataTransmissionCount; i++)
+            {
+                ret = spi_device_get_trans_result(mSpiHandle, &rtrans, 100);
+                if (ret != ESP_OK)
+                {
+                    ESP_LOGE(TAG, "Could not send packet %u to display!", i);
+                    break;
+                }
             }
         }
-
-        // Wait for all transactions to finish
-        for (size_t i = 0; i < dataTransmissionCount; i++)
-        {
-            ret = spi_device_get_trans_result(mSpiHandle, &rtrans, 100);
-            if (ret != ESP_OK)
-            {
-                ESP_LOGE(TAG, "Could not send packet %u to display!", i);
-            }
-        }
-
-
-        // uint8_t command = transmissionFrame.GetCommand();
-
-        // // First send command
-        // spiTransaction.length = 8;
-        // spiTransaction.rxlength = 0;
-        // spiTransaction.rx_buffer = NULL;
-        // spiTransaction.tx_buffer = &command;
-        // spiTransaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
-
-        // gpio_set_level(mGpioConfig.dc, 0);
-        // ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction);
-        // gpio_set_level(mGpioConfig.dc, 1);
-
-        // if (ret != ESP_OK)
-        // {
-        //     ESP_LOGE(TAG, "Could not send command to display!");
-        // }
-        // else
-        // {
-        //     ESP_LOGI(TAG, "Trying to send data to display %d, %d", transmissionFrame.GetData().size(), transmissionFrame.GetData().size() * 8);
-
-        //     spiTransaction.tx_buffer = const_cast<uint8_t *>(transmissionFrame.GetData().data());
-        //     spiTransaction.length = transmissionFrame.GetData().size() * 8;
-        //     spiTransaction.flags = 0;
-
-        //     ret = spi_device_queue_trans(mSpiHandle, &spiTransaction, portMAX_DELAY);
-
-        //     if (ret != ESP_OK)
-        //     {
-        //         ESP_LOGE(TAG, "Could not queue data to display!");
-        //     }
-        //     spi_transaction_t *rtrans;
-        //     ret = spi_device_get_trans_result(mSpiHandle, &rtrans, portMAX_DELAY);
-
-        // }
         spi_device_release_bus(mSpiHandle);
 
         if (transmissionFrame.HasDelay())
@@ -168,6 +130,13 @@ namespace St7789v::Esp32
         esp_err_t ret = ESP_OK;
         spi_transaction_t spiTransaction{};
 
+        // Check if data length is only 1 byte
+        // if (data.GetData().size() != 1)
+        // {
+        //     ESP_LOGE(TAG, "Currently only read with 1 byte is supported!");
+        //     return;
+        // }
+
         SetSpiConfigType(SpiConfigType::Read);
 
         spi_device_acquire_bus(mSpiHandle, portMAX_DELAY);
@@ -178,6 +147,10 @@ namespace St7789v::Esp32
 
         // First send command
         spiTransaction.length = 8;
+        if (data.GetData().size() > 1)
+        {
+            spiTransaction.length = 9; // Add dummy clock cycle;
+        }
         spiTransaction.rxlength = 0;
         spiTransaction.tx_buffer = &cmd;
         spiTransaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
