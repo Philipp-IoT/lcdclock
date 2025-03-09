@@ -10,6 +10,12 @@
       "type": "espidf",
       "name": "Launch",
       "request": "launch"
+    },
+    {
+      "type": "debugpy",
+      "name": "Python: img_converter",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/img_converter/img_converter.py"
     }
   ]
 }
