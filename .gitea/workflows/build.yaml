@@ -1,0 +1,39 @@
+name: Build and deploy
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+env:
+  EXCLUDE_PREFIX: 'chore(release)'
+
+jobs:
+  build:
+    name: Build test executable
+    runs-on: alpine
+    container:
+      image: localhost/buildenv-esp:1.0.1
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+      - name: Prepare
+        shell: bash
+        run: |
+          # Source the ESP-IDF export script
+          . $IDF_PATH/export.sh
+          
+          # Export key variables to make them available to subsequent steps
+          echo "PATH=$PATH" >> $GITHUB_ENV
+          echo "IDF_PATH=$IDF_PATH" >> $GITHUB_ENV
+          echo "IDF_PYTHON_ENV_PATH=$IDF_PYTHON_ENV_PATH" >> $GITHUB_ENV
+          
+          # Verify the environment is set up correctly
+          echo "ESP-IDF version: $(idf.py --version)"
+      - name: Set Target
+        run:  |
+          idf.py set-target esp32c6
+      - name: Build
+        run:  |
+          idf.py build
