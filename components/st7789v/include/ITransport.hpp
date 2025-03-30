@@ -156,6 +156,11 @@ namespace St7789v
     }
 
     /**
+     * @brief Alias for a span of constant transmission frame references
+     */
+    using CommandSequenceSpan = std::span<const std::reference_wrapper<const ITransmissionFrameConst>>;
+
+    /**
      * @brief Interface for a transport
      *        This is used to send and receive data to/from the display
      */

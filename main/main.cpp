@@ -10,7 +10,7 @@
 
 #include "NeoPixel.hpp"
 #include "Transport.hpp"
-#include "display_1_14_a.hpp"
+#include "Display1_14A.hpp"
 
 static const char *TAG = "example";
 
@@ -32,6 +32,8 @@ extern "C" void app_main(void)
     //static StatusLed sStatusLed {8};
 
     std::unique_ptr<NeoPixel> sStatusLed = std::make_unique<NeoPixel>(GPIO_NUM_8);
+
+    static constexpr auto sDisplayConfig = Dispay1_14A::DisplayConfig{};
 
     static SpiTransport sTransport{{.mosi = GPIO_NUM_4,
                                     .sclk = GPIO_NUM_5,
@@ -116,7 +118,7 @@ extern "C" void app_main(void)
 
     vTaskDelay(pdMS_TO_TICKS(100));
 
-    for(const auto& frame : St7789v::Dispay1_14_A::InitializationSequence)
+    for(const auto& frame : sDisplayConfig.GetInitializationSequence())
     {
         ESP_LOGI(TAG, "Sending command: %02X", frame.get().GetCommand());
         sTransport.Write(frame);
