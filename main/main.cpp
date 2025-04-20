@@ -10,7 +10,8 @@
 
 #include "NeoPixel.hpp"
 #include "Transport.hpp"
-#include "Display1_14A.hpp"
+#include "displays/Display1_14A.hpp"
+#include "Display.hpp"
 
 static const char *TAG = "example";
 
@@ -42,8 +43,11 @@ extern "C" void app_main(void)
                                     .reset = GPIO_NUM_3,
                                     .backlight = GPIO_NUM_0}};
 
-    sTransport.Init();
+    static Display sDisplay{sTransport, sDisplayConfig};
 
+    sTransport.Init();
+    sDisplay.Init();
+    
     static constexpr uint16_t width = 240;
     static constexpr uint16_t height = 135;
 
