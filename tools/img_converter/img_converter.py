@@ -35,6 +35,8 @@ def generate_header_file(image_data, width, height, output_file):
 if __name__ == "__main__":
     image = Image.open(IMG_INPUT).convert("RGB")
     width, height = image.size
+    # image is rotated 90 degrees
+    width, height = height, width
     rgb565_data = convert_to_rgb565(image)
     generate_header_file(rgb565_data, width, height, HEADER_OUTPUT)
     print(f"Header file generated: {HEADER_OUTPUT}")

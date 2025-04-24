@@ -141,7 +141,7 @@ extern "C" void app_main(void)
         std::span<const uint8_t> mData;
     };
     TestImage image(image_width, image_height, image_data);
-    sDisplay.WriteImage(image, xOffset, yOffset);
+    sDisplay.WriteImage(image, 0, 0);
 
     while(1)
     {
