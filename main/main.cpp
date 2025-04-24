@@ -122,63 +122,31 @@ extern "C" void app_main(void)
 
     vTaskDelay(pdMS_TO_TICKS(100));
 
-    for(const auto& frame : sDisplayConfig.GetInitializationSequence())
-    {
-        ESP_LOGI(TAG, "Sending command: %02X", frame.get().GetCommand());
-        sTransport.Write(frame);
-    }
+    // sTransport.Write(colFrame);
+    // sTransport.Write(pageFrame);
+    // sTransport.Write(dataFrame);
 
-    sTransport.Write(colFrame);
-    sTransport.Write(pageFrame);
-    sTransport.Write(dataFrame);
+    class TestImage : public IImage
+    {
+    public:
+        TestImage(uint32_t width, uint32_t height, std::span<const uint8_t> data)
+            : mWidth(width), mHeight(height), mData(data) {}
+
+        uint32_t GetWidth() const override { return mWidth; }
+        uint32_t GetHeight() const override { return mHeight; }
+        std::span<const uint8_t> GetData() const override { return mData; }
+        private:
+        const uint32_t mWidth;
+        const uint32_t mHeight;
+        std::span<const uint8_t> mData;
+    };
+    TestImage image(image_width, image_height, image_data);
+    sDisplay.WriteImage(image, xOffset, yOffset);
 
     while(1)
     {
 
-        // sTransport.Write(colFrame);
-        // sTransport.Write(pageFrame);
-        // sTransport.Write(dataFrame);
-        // Transfer buffer line by line
-        // for (uint16_t i = 0; i < height; i++)
-        // {
-        //     TransmissionFrame dataFrame{0x2c, std::span<const uint8_t>(data.data() + i * width * 2, width * 2)};
-        //     sTransport.Write(dataFrame);
-        // }
-
-        // color_index+=64;
-        // if (color_index > 1536)
-        // {
-        //     color_index = 0;
-        // }
-        // auto indexToRGB565 = [](uint16_t index) -> uint16_t {
-        //     uint8_t r = 0, g = 0, b = 0;
-        //     uint16_t segment = index % 1536; // 256 * 6
-        
-        //     switch (segment / 256) {
-        //         case 0: r = 255; g = segment % 256; b = 0; break; // Red to Yellow
-        //         case 1: r = 255 - (segment % 256); g = 255; b = 0; break; // Yellow to Green
-        //         case 2: r = 0; g = 255; b = segment % 256; break; // Green to Cyan
-        //         case 3: r = 0; g = 255 - (segment % 256); b = 255; break; // Cyan to Blue
-        //         case 4: r = segment % 256; g = 0; b = 255; break; // Blue to Magenta
-        //         case 5: r = 255; g = 0; b = 255 - (segment % 256); break; // Magenta to Red
-        //     }
-
-        //     uint16_t rgb565 = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
-        
-        //     return rgb565;
-        // };
-        // uint16_t color = indexToRGB565(color_index);
-
-        // for (size_t i = 0; i < data.size(); i += 2)
-        // {
-        //     data[i] = color >> 8;
-        //     data[i + 1] = color & 0xFF;
-        // }
-
         vTaskDelay(pdMS_TO_TICKS(500));
-
-
-
 
     }
 }
