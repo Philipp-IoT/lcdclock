@@ -7,8 +7,8 @@
  */
 #pragma once
 
-#include "ITransport.hpp"
-#include "IDisplayConfig.hpp"
+#include "st7789/ITransport.hpp"
+#include "st7789/IDisplayConfig.hpp"
 
 namespace {
     using St7789v::TransmissionFrameStatic;

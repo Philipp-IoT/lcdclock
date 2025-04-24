@@ -9,9 +9,9 @@
 #include "esp_log.h"
 
 #include "NeoPixel.hpp"
-#include "Transport.hpp"
-#include "displays/Display1_14A.hpp"
-#include "Display.hpp"
+#include "st7789/Transport.hpp"
+#include "st7789/displays/Display1_14A.hpp"
+#include "st7789/Display.hpp"
 
 static const char *TAG = "example";
 
