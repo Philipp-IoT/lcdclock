@@ -5,6 +5,12 @@
  */
 
 #include "Display.hpp"
+#include "esp_log.h"
+
+namespace
+{
+    static constexpr char TAG[] = "st7789v";
+}
 
 using St7789v::Display;
 
@@ -33,11 +39,15 @@ void Display::WriteImage(const IImage& image, uint32_t xOffset, uint32_t yOffset
     // Check if span fits to image dimensions
     if (image.GetData().size() != image.GetWidth() * image.GetHeight() * 2)
     {
-        volatile auto size = image.GetData().size();
-        volatile auto width = image.GetWidth();
-        volatile auto height = image.GetHeight();
+
+        
         isValid = false;
     }
+
+    volatile auto size = image.GetData().size();
+    volatile auto width = image.GetWidth();
+    volatile auto height = image.GetHeight();
+    ESP_LOGI(TAG, "Image data size: %u, width: %lu, height: %lu\n", size, width, height);
 
     if (isValid)
     {
@@ -61,7 +71,7 @@ void Display::WriteImage(const IImage& image, uint32_t xOffset, uint32_t yOffset
         mTransport.Write(colFrame);
         mTransport.Write(pageFrame);
         // Write memory write command
-        TransmissionFrameConst memWriteFrame{0x2C, std::span<const uint8_t>()};
+        TransmissionFrameConst memWriteFrame{0x2C, std::span<const uint8_t>(image.GetData())};
         mTransport.Write(memWriteFrame);
     }
 }
