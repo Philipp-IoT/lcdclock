@@ -7,12 +7,12 @@
 #include "Display.hpp"
 #include "esp_log.h"
 
+using St7789v::Display;
+
 namespace
 {
-    static constexpr char TAG[] = "st7789v";
+    static constexpr char TAG[] = "Display";
 }
-
-using St7789v::Display;
 
 void Display::Init()
 {
@@ -29,28 +29,25 @@ void Display::WriteImage(const IImage& image, uint32_t xOffset, uint32_t yOffset
     // Check if image fits in display area check offset
     if (image.GetWidth() + xOffset > mConfig.GetWidth())
     {
+        mLogging.Log(ILogging::Level::Error, TAG, "Image width exceeds display width");
         isValid = false;
     }
     if (image.GetHeight() + yOffset > mConfig.GetHeight())
     {
+        mLogging.Log(ILogging::Level::Error, TAG, "Image height exceeds display height");
         isValid = false;
     }
 
     // Check if span fits to image dimensions
     if (image.GetData().size() != image.GetWidth() * image.GetHeight() * 2)
     {
-
-        
+        mLogging.Log(ILogging::Level::Error, TAG, "Image data size does not match image dimensions");
         isValid = false;
     }
 
-    volatile auto size = image.GetData().size();
-    volatile auto width = image.GetWidth();
-    volatile auto height = image.GetHeight();
-    ESP_LOGI(TAG, "Image data size: %u, width: %lu, height: %lu\n", size, width, height);
-
     if (isValid)
     {
+        mLogging.Log(ILogging::Level::Info, TAG, "Writing image to display");
         // Calculate absolute x and y offsets
         uint8_t x0High = (xOffset + mConfig.GetOffsetX()) >> 8;
         uint8_t x0Low = (xOffset + mConfig.GetOffsetX()) & 0xFF;
