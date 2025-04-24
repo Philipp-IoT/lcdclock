@@ -4,7 +4,7 @@
  * @author Philipp Bolte (philipp@bolte.engineer)
  */
 
-#include "Display.hpp"
+#include "st7789/Display.hpp"
 #include "esp_log.h"
 
 using St7789v::Display;
