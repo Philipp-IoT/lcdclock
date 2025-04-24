@@ -11,6 +11,7 @@
 #include "IDisplayConfig.hpp"
 #include "IImage.hpp"
 #include "ITransport.hpp"
+#include "ILogging.hpp"
 
 namespace St7789v
 {
@@ -23,9 +24,10 @@ namespace St7789v
          * @brief Initialize the display
          * @param transport Transport layer
          * @param config Actual display variant configuration
+         * @param logging Logger
          */
-        Display(ITransport& transport, const IDisplayConfig& config)
-            : mTransport(transport), mConfig(config) {}
+        Display(ITransport& transport, const IDisplayConfig& config, const ILogging& logging)
+            : mTransport(transport), mConfig(config), mLogging(logging) {}
 
         /**
          * @brief Initializes the display
@@ -46,6 +48,7 @@ namespace St7789v
     private:
         ITransport& mTransport;
         const IDisplayConfig& mConfig;
+        const ILogging& mLogging;
     };
 
 }  // namespace St7798v

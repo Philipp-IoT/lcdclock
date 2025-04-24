@@ -32,9 +32,55 @@ extern "C" void app_main(void)
 {
     //static StatusLed sStatusLed {8};
 
+    class EspLogging : public ILogging
+    {
+    public:
+        void Log(Level level, const char* tag, const char* format, ...) const override
+        {
+            va_list args;
+            va_start(args, format);
+            switch (level)
+            {
+                case Level::Debug:
+                    // Write LOG prefix with color
+                    esp_log_write(ESP_LOG_DEBUG, tag, LOG_COLOR_D "D (%ld) %s: ", esp_log_timestamp(), tag);
+                    esp_log_writev(ESP_LOG_DEBUG, tag, format, args);
+                    esp_log_write(ESP_LOG_DEBUG, tag, LOG_RESET_COLOR "\n");
+                    break;
+                case Level::Info:
+                    // Write LOG prefix with color
+                    esp_log_write(ESP_LOG_INFO, tag, LOG_COLOR_I "I (%ld) %s: ", esp_log_timestamp(), tag);
+                    esp_log_writev(ESP_LOG_INFO, tag, format, args);
+                    esp_log_write(ESP_LOG_INFO, tag, LOG_RESET_COLOR "\n");
+                    break;
+                case Level::Warning:
+                    // Write LOG prefix with color
+                    esp_log_write(ESP_LOG_WARN, tag, LOG_COLOR_W "W (%ld) %s: ", esp_log_timestamp(), tag);
+                    esp_log_writev(ESP_LOG_WARN, tag, format, args);
+                    esp_log_write(ESP_LOG_WARN, tag, LOG_RESET_COLOR "\n");
+                    break;
+                case Level::Error:
+                    // Write LOG prefix with color
+                    esp_log_write(ESP_LOG_ERROR, tag, LOG_COLOR_E "E (%ld) %s: ", esp_log_timestamp(), tag);
+                    esp_log_writev(ESP_LOG_ERROR, tag, format, args);
+                    esp_log_write(ESP_LOG_ERROR, tag, LOG_RESET_COLOR "\n");
+                    break;
+                case Level::Critical:
+                    // Write LOG prefix with color
+                    esp_log_write(ESP_LOG_ERROR, tag, LOG_COLOR_E "E (%ld) %s: ", esp_log_timestamp(), tag);
+                    esp_log_writev(ESP_LOG_ERROR, tag, format, args);
+                    esp_log_write(ESP_LOG_ERROR, tag, LOG_RESET_COLOR "\n");
+                    break;
+            }
+            va_end(args);
+        }
+    };
+
     std::unique_ptr<NeoPixel> sStatusLed = std::make_unique<NeoPixel>(GPIO_NUM_8);
 
     static constexpr auto sDisplayConfig = Dispay1_14A::DisplayConfig{};
+
+    static EspLogging sLogging{};
 
     static SpiTransport sTransport{{.mosi = GPIO_NUM_4,
                                     .sclk = GPIO_NUM_5,
@@ -43,7 +89,8 @@ extern "C" void app_main(void)
                                     .reset = GPIO_NUM_3,
                                     .backlight = GPIO_NUM_0}};
 
-    static Display sDisplay{sTransport, sDisplayConfig};
+    static Display sDisplay{sTransport, sDisplayConfig, sLogging};
+
 
     sTransport.Init();
     sDisplay.Init();
