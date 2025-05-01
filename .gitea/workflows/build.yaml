@@ -14,13 +14,12 @@ jobs:
     name: Build test executable
     runs-on: alpine
     container:
-      image: localhost:5000/buildenv-esp:1.0.1
+      image: localhost:5000/buildenv-esp:1.1.0
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
       - name: Set up Pipenv with Python 3.11
         run: |
-          pip install --upgrade pipenv
           pipenv --python 3.11
       - name: Install Python dependencies in Pipenv
         run: |
