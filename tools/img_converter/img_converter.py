@@ -2,10 +2,10 @@
 
 from PIL import Image
 import numpy as np
+import argparse
 
 IMG_INPUT = "img/8.png"
 HEADER_OUTPUT = "img/image_data.hpp"
-PREVIEW_OUTPUT = "img/preview.png"
 
 def convert_to_rgb565(image):
     image = image.rotate(90, expand=True)
@@ -33,6 +33,15 @@ def generate_header_file(image_data, width, height, output_file):
         f.write("\n};\n")
 
 if __name__ == "__main__":
+
+    # Parse command line arguments
+    parser = argparse.ArgumentParser(description="Convert an image to RGB565 format and generate a header file.")
+    parser.add_argument("--input", type=str, default=IMG_INPUT, help="Input image file path")
+    parser.add_argument("--output", type=str, default=HEADER_OUTPUT, help="Output header file path")
+    args = parser.parse_args()
+    IMG_INPUT = args.input
+    HEADER_OUTPUT = args.output
+
     image = Image.open(IMG_INPUT).convert("RGB")
     width, height = image.size
     # image is rotated 90 degrees
@@ -40,4 +49,3 @@ if __name__ == "__main__":
     rgb565_data = convert_to_rgb565(image)
     generate_header_file(rgb565_data, width, height, HEADER_OUTPUT)
     print(f"Header file generated: {HEADER_OUTPUT}")
-    print(f"Preview image saved: {PREVIEW_OUTPUT}")
