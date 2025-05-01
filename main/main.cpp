@@ -23,6 +23,17 @@ static const char *TAG = "example";
 
 #include "eight.hpp"
 
+#include "img_0.hpp"
+#include "img_1.hpp"
+#include "img_2.hpp"
+#include "img_3.hpp"
+#include "img_4.hpp"
+#include "img_5.hpp"
+#include "img_6.hpp"
+#include "img_7.hpp"
+#include "img_8.hpp"
+#include "img_9.hpp"
+
 using namespace components::StatusLed;
 using namespace St7789v;
 using namespace St7789v::Esp32;
@@ -93,17 +104,6 @@ extern "C" void app_main(void)
 
     sTransport.Init();
     sDisplay.Init();
-    
-    std::array<uint8_t, 1> idData = {0};
-    TransmissionFrame idFrame{0xDA, std::span<uint8_t>(idData)};
-    sTransport.Read(idFrame);
-    ESP_LOGI(TAG, "Display ID: %02X", idData[0]);
-
-    std::array<uint8_t, 4> idDataLong = {0};
-    TransmissionFrame idFrameLong{0x04, std::span<uint8_t>(idDataLong)};
-    sTransport.Read(idFrameLong);
-    ESP_LOGI(TAG, "Display ID: %02X %02X %02X %02X", idDataLong[0], idDataLong[1], idDataLong[2], idDataLong[3]);
-
     vTaskDelay(pdMS_TO_TICKS(100));
 
     class TestImage : public IImage
@@ -112,8 +112,8 @@ extern "C" void app_main(void)
         TestImage(uint32_t width, uint32_t height, std::span<const uint8_t> data)
             : mWidth(width), mHeight(height), mData(data) {}
 
-        uint32_t GetWidth() const override { return mWidth; }
-        uint32_t GetHeight() const override { return mHeight; }
+        uint16_t GetWidth() const override { return mWidth; }
+        uint16_t GetHeight() const override { return mHeight; }
         std::span<const uint8_t> GetData() const override { return mData; }
         private:
         const uint32_t mWidth;
@@ -121,12 +121,22 @@ extern "C" void app_main(void)
         std::span<const uint8_t> mData;
     };
     TestImage image(image_width, image_height, image_data);
-    sDisplay.WriteImage(image, 0, 0);
+    sDisplay.WriteImage(sLcdDigit0, 0, 0);
+
+    std::array<std::reference_wrapper<const IImage>, 10> imageList = {
+        std::cref(sLcdDigit0), std::cref(sLcdDigit1), std::cref(sLcdDigit2),
+        std::cref(sLcdDigit3), std::cref(sLcdDigit4), std::cref(sLcdDigit5),
+        std::cref(sLcdDigit6), std::cref(sLcdDigit7), std::cref(sLcdDigit8),
+        std::cref(sLcdDigit9)};
 
     while(1)
     {
 
-        vTaskDelay(pdMS_TO_TICKS(500));
+        for (const auto& image : imageList)
+        {
+            sDisplay.WriteImage(image, 0, 0);
+            vTaskDelay(pdMS_TO_TICKS(1000));
+        }
 
     }
 }

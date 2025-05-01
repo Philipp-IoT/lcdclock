@@ -1,0 +1,19 @@
+#pragma once
+
+#include "st7789/IImage.hpp"
+
+class ${class_name}:public St7789v::IImage
+{
+    uint16_t GetWidth() const override { return WIDTH; }
+    uint16_t GetHeight() const override { return HEIGHT; }
+    std::span<const uint8_t> GetData() const override { return DATA; }
+
+private:
+    static inline constexpr uint16_t WIDTH = ${width};
+    static inline constexpr uint16_t HEIGHT = ${height};
+    static inline constexpr std::array<uint8_t, WIDTH * HEIGHT * 2> DATA = {
+        ${image_data}
+    };
+};
+
+static constexpr auto s${class_name} = ${class_name}();

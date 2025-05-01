@@ -3,9 +3,12 @@
 from PIL import Image
 import numpy as np
 import argparse
+from mako.template import Template
+import os
 
 IMG_INPUT = "img/8.png"
 HEADER_OUTPUT = "img/image_data.hpp"
+CLASS_NAME = "Image8"
 
 def convert_to_rgb565(image):
     image = image.rotate(90, expand=True)
@@ -19,18 +22,23 @@ def convert_to_rgb565(image):
     return rgb565_data
 
 def generate_header_file(image_data, width, height, output_file):
-    with open(output_file, "w") as f:
-        f.write("#pragma once\n\n")
-        f.write(f"#include <array>\n#include <cstdint>\n\n")
-        f.write(f"constexpr uint16_t image_width = {width};\n")
-        f.write(f"constexpr uint16_t image_height = {height};\n")
-        f.write(f"constexpr std::array<uint8_t, ")
-        f.write(f"{len(image_data)}> image_data = {{\n")
-        for i, pixel in enumerate(image_data):
+    # Generate the herader using template
+    template_file = os.path.join(os.path.dirname(__file__), "header.hpp.tmpl")
+    header_template = Template(filename=template_file)
+    image_data_str = ""
+    for i, pixel in enumerate(image_data):
             if i % 24 == 0:
-                f.write("\n    ")
-            f.write(f"0x{pixel:02X}, ")
-        f.write("\n};\n")
+                image_data_str += "\n"
+            image_data_str += f"0x{pixel:02X}, "
+    file_output = header_template.render(
+        class_name=CLASS_NAME,
+        image_data=image_data_str,
+        width=width,
+        height=height
+    )
+
+    with open(output_file, "w") as f:
+        f.write(file_output)
 
 if __name__ == "__main__":
 
@@ -38,9 +46,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Convert an image to RGB565 format and generate a header file.")
     parser.add_argument("--input", type=str, default=IMG_INPUT, help="Input image file path")
     parser.add_argument("--output", type=str, default=HEADER_OUTPUT, help="Output header file path")
+    parser.add_argument("--class_name", type=str, default=CLASS_NAME, help="Class name for the image data")
     args = parser.parse_args()
     IMG_INPUT = args.input
     HEADER_OUTPUT = args.output
+    CLASS_NAME = args.class_name
 
     image = Image.open(IMG_INPUT).convert("RGB")
     width, height = image.size
