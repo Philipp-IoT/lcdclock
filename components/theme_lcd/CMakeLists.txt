@@ -25,7 +25,7 @@ foreach(img ${IMG_LIST})
     add_custom_command(
         OUTPUT ${OUTPUT_PATH}/${img_name}.hpp
         COMMAND ${CMAKE_COMMAND} -E echo "Generating for ${img_name}"
-        COMMAND pipenv run python ${GENERATE_FONT_SCRIPT} --input ${INPUT_PATH}/${img}.png --output ${OUTPUT_PATH}/${img_name}.hpp
+        COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_SOURCE_DIR} pipenv run env python ${GENERATE_FONT_SCRIPT} --input ${INPUT_PATH}/${img}.png --output ${OUTPUT_PATH}/${img_name}.hpp
         DEPENDS ${GENERATE_FONT_SCRIPT} ${INPUT_PATH}/${img}.png
         COMMENT "Running img_converter.py for ${img} using pipenv"
     )
