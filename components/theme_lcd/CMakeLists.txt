@@ -22,14 +22,12 @@ foreach(img ${IMG_LIST})
     # Print the image name to CMake output
     
     set(img_name "img_${img}")
-    message(STATUS "Processing image: ${img} for ${OUTPUT_PATH}/${img_name}.hpp")
     add_custom_command(
         OUTPUT ${OUTPUT_PATH}/${img_name}.hpp
         COMMAND ${CMAKE_COMMAND} -E echo "Generating for ${img_name}"
-        COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH=$ENV{PYTHONPATH}
-            ${CMAKE_COMMAND} -E env python ${GENERATE_FONT_SCRIPT} --input ${INPUT_PATH}/${img}.png --output ${OUTPUT_PATH}/${img_name}.hpp
+        COMMAND pipenv run python ${GENERATE_FONT_SCRIPT} --input ${INPUT_PATH}/${img}.png --output ${OUTPUT_PATH}/${img_name}.hpp
         DEPENDS ${GENERATE_FONT_SCRIPT} ${INPUT_PATH}/${img}.png
-        COMMENT "Running img_converter.py for ${img}"
+        COMMENT "Running img_converter.py for ${img} using pipenv"
     )
     list(APPEND GENERATED_OUTPUTS ${OUTPUT_PATH}/${img_name}.hpp)
 endforeach()
