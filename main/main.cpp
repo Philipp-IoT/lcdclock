@@ -91,72 +91,9 @@ extern "C" void app_main(void)
 
     static Display sDisplay{sTransport, sDisplayConfig, sLogging};
 
-
     sTransport.Init();
     sDisplay.Init();
     
-    static constexpr uint16_t width = 240;
-    static constexpr uint16_t height = 135;
-
-    static constexpr uint16_t xOffset = 40;
-    static constexpr uint16_t yOffset = 53;
-
-    uint8_t x0High = xOffset >> 8;
-    uint8_t x0Low = xOffset & 0xFF;
-
-    uint8_t y0High = yOffset >> 8;
-    uint8_t y0Low = yOffset & 0xFF;
-
-    uint8_t x1High = (xOffset + width - 1) >> 8;
-    uint8_t x1Low = (xOffset + width - 1) & 0xFF;
-
-    uint8_t y1High = (yOffset + height - 1) >> 8;
-    uint8_t y1Low = (yOffset + height - 1) & 0xFF;
-
-    static const uint8_t colData[] = {x0High, x0Low, x1High, x1Low};
-    static TransmissionFrameConst colFrame{0x2a, std::span<const uint8_t>(colData)};
-
-    static const uint8_t pageData[] = {y0High, y0Low, y1High, y1Low};
-    static TransmissionFrameConst pageFrame{0x2b, std::span<const uint8_t>(pageData)};
-
-    const uint16_t randomColor = std::rand() % 0xFFFF;
-    
-    static std::array<uint8_t, width*height*2> data = {};
-    // std::transform(data.begin(), data.end(), data.begin(), [n = 0, &randomColor](uint8_t) mutable {
-    //     return (n++ % 2 == 0) ? (randomColor & 0xFF) : randomColor >> 8;
-    // });
-    // Set data sequentially to 0x1234
-
-    uint16_t color_index = 0;
-
-    auto chunkSize = data.size()/3;
-
-    for (size_t i = 0; i < chunkSize; i += 2)
-    {
-        // data[i] = color_index & 0xFF;
-        // data[i + 1] = color_index >> 8;
-        data[i] = 0xF8;
-        data[i + 1] = 0x00;
-        color_index+=64;
-    }
-    for (size_t i = chunkSize; i < 2*chunkSize; i += 2)
-    {
-        // data[i] = color_index & 0xFF;
-        // data[i + 1] = color_index >> 8;
-        data[i] = 0x07;
-        data[i + 1] = 0xE0;
-        color_index+=64;
-    }
-    for (size_t i = 2*chunkSize; i < 3*chunkSize; i += 2)
-    {
-        // data[i] = color_index & 0xFF;
-        // data[i + 1] = color_index >> 8;
-        data[i] = 0x00;
-        data[i + 1] = 0x1F;
-        color_index+=64;
-    }
-    static TransmissionFrameConst dataFrame{0x2c, std::span<const uint8_t>(image_data)};
-
     std::array<uint8_t, 1> idData = {0};
     TransmissionFrame idFrame{0xDA, std::span<uint8_t>(idData)};
     sTransport.Read(idFrame);
@@ -168,10 +105,6 @@ extern "C" void app_main(void)
     ESP_LOGI(TAG, "Display ID: %02X %02X %02X %02X", idDataLong[0], idDataLong[1], idDataLong[2], idDataLong[3]);
 
     vTaskDelay(pdMS_TO_TICKS(100));
-
-    // sTransport.Write(colFrame);
-    // sTransport.Write(pageFrame);
-    // sTransport.Write(dataFrame);
 
     class TestImage : public IImage
     {
