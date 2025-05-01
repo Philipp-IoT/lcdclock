@@ -20,13 +20,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Set up Pipenv with Python 3.11
         run: |
-          pipenv --python 3.11
+          pipenv --python 3.11 --venv .venv
       - name: Install Python dependencies in Pipenv
         run: |
           pipenv install --dev --deploy
-      - name: Activate Pipenv shell
-        run: |
-          pipenv shell
       - name: Prepare
         shell: bash
         run: |
