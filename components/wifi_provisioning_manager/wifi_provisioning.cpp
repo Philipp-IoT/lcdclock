@@ -287,13 +287,6 @@ void wifi_provisioning_init(void)
          * the sdkconfig.defaults in the example project) */
         wifi_prov_scheme_ble_set_service_uuid(custom_service_uuid);
 
-        /* An optional endpoint that applications can create if they expect to
-         * get some additional custom data during provisioning workflow.
-         * The endpoint name can be anything of your choice.
-         * This call must be made before starting the provisioning.
-         */
-        wifi_prov_mgr_endpoint_create("custom-data");
-
         /* Do not stop and de-init provisioning even after success,
          * so that we can restart it later. */
 #ifdef CONFIG_EXAMPLE_REPROVISIONING
