@@ -34,6 +34,8 @@ static const char *TAG = "example";
 #include "img_8.hpp"
 #include "img_9.hpp"
 
+#include "wifi_provisioning.hpp"
+
 using namespace components::StatusLed;
 using namespace St7789v;
 using namespace St7789v::Esp32;
@@ -128,6 +130,8 @@ extern "C" void app_main(void)
         std::cref(sLcdDigit3), std::cref(sLcdDigit4), std::cref(sLcdDigit5),
         std::cref(sLcdDigit6), std::cref(sLcdDigit7), std::cref(sLcdDigit8),
         std::cref(sLcdDigit9)};
+
+    wifi_provisioning_init();
 
     while(1)
     {
