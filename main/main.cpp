@@ -134,7 +134,7 @@ extern "C" void app_main(void)
     auto& wifiManager = wifi::provisioning::Manager::GetInstance();
     wifiManager.StartTask();
 
-    wifi_provisioning_init();
+    //wifi_provisioning_init();
 
     while(1)
     {

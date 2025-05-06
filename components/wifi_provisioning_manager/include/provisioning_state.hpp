@@ -9,5 +9,5 @@ namespace wifi::provisioning
         WAITING_FOR_PROVISIONING,
         PROVISIONED,
         ERROR,
-    }
+    };
 }
