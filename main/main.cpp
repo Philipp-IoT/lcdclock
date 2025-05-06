@@ -40,7 +40,6 @@ using namespace components::StatusLed;
 using namespace St7789v;
 using namespace St7789v::Esp32;
 
-
 extern "C" void app_main(void)
 {
     //static StatusLed sStatusLed {8};
@@ -130,6 +129,10 @@ extern "C" void app_main(void)
         std::cref(sLcdDigit3), std::cref(sLcdDigit4), std::cref(sLcdDigit5),
         std::cref(sLcdDigit6), std::cref(sLcdDigit7), std::cref(sLcdDigit8),
         std::cref(sLcdDigit9)};
+
+    //wifi_start_provisioning_task();
+    auto& wifiManager = wifi::provisioning::Manager::GetInstance();
+    wifiManager.StartTask();
 
     wifi_provisioning_init();
 
