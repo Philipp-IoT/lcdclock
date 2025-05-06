@@ -13,6 +13,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <freertos/event_groups.h>
+#include <freertos/semphr.h>
 
 #include <esp_log.h>
 #include <esp_wifi.h>
@@ -24,11 +25,20 @@
 
 #include "qrcode.h"
 
+#include "wifi_provisioning.hpp"
+
 static const char *TAG = "app";
 
 /* Signal Wi-Fi events on this event-group */
 const int WIFI_CONNECTED_EVENT = BIT0;
 static EventGroupHandle_t wifi_event_group;
+
+static SemaphoreHandle_t wifi_state_mutex = xSemaphoreCreateMutex();
+
+static TaskHandle_t wifi_prov_task_handle = NULL;
+
+static void wifi_prov_task(void *pvParameters);
+
 
 #define PROV_QR_VERSION         "v1"
 #define PROV_TRANSPORT_SOFTAP   "softap"
@@ -335,4 +345,47 @@ void wifi_provisioning_init(void)
 
 #endif
 
+}
+
+void wifi_start_provisioning_task(void)
+{
+    xTaskCreate(wifi_prov_task, "wifi_prov_task", 4096, NULL, 5, &wifi_prov_task_handle);
+    configASSERT(wifi_prov_task_handle != NULL);
+}
+
+static void wifi_prov_task(void *pvParameters)
+{
+    wifi_provisioning_init();
+
+    while (1)
+    {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        ESP_LOGI(TAG, "Wi-Fi provisioning task running");
+    }
+    
+}
+
+namespace wifi::provisioning
+{
+    
+    void Manager::StartTask()
+    {
+        xTaskCreate(TaskFunctionWrapper, "wifi_prov_task", 4096, NULL, 5, &mTaskHandle);
+        configASSERT(mTaskHandle != NULL);
+    }
+
+    void Manager::TaskFunctionWrapper(void* pvParameters)
+    {
+        Manager::GetInstance().TaskFunction();
+        vTaskDelete(NULL);
+    }
+
+    void Manager::TaskFunction()
+    {
+        while (1)
+        {
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            ESP_LOGI(TAG, "Wi-Fi provisioning task running as class");
+        }
+    }
 }
