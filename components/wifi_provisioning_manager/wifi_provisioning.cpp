@@ -33,7 +33,25 @@ namespace {
 
 namespace wifi::provisioning
 {
-    
+
+    void Manager::SetState(ProvisioningState state)
+    {
+        if (xSemaphoreTake(mStateMutex, portMAX_DELAY) == pdTRUE)
+        {
+            mState = state;
+            xSemaphoreGive(mStateMutex);
+        }
+    }
+
+    ProvisioningState Manager::GetState() const
+    {
+        if (xSemaphoreTake(mStateMutex, portMAX_DELAY) != pdTRUE)
+        {
+            return ProvisioningState::ERROR;
+        }
+        return mState;
+    }
+
     void Manager::StartTask()
     {
         xTaskCreate(TaskFunctionWrapper, "wifi_prov_task", 4096, NULL, 5, &mTaskHandle);
