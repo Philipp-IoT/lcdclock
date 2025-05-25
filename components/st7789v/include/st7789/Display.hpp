@@ -43,7 +43,7 @@ namespace St7789v
          * @param xOffset X offset of the image section
          * @param yOffset Y offset of the image section
          */
-        void WriteImage(const IImage& image, uint32_t xOffset, uint32_t yOffset);
+        void WriteImage(const IImageConst& image, uint32_t xOffset, uint32_t yOffset);
 
     private:
         ITransport& mTransport;

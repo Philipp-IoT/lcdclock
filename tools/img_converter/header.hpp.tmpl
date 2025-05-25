@@ -2,7 +2,7 @@
 
 #include "st7789/IImage.hpp"
 
-class ${class_name}:public St7789v::IImage
+class ${class_name}:public St7789v::IImageConst
 {
     uint16_t GetWidth() const override { return WIDTH; }
     uint16_t GetHeight() const override { return HEIGHT; }

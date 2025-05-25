@@ -112,7 +112,7 @@ extern "C" void app_main(void)
 
    
 
-    class TestImage : public IImage
+    class TestImage : public IImageConst
     {
     public:
         TestImage(uint32_t width, uint32_t height, std::span<const uint8_t> data)
@@ -134,7 +134,7 @@ extern "C" void app_main(void)
 
     sDisplay.WriteImage(blackScreen, 0, 0);
 
-    std::array<std::reference_wrapper<const IImage>, 10> imageList = {
+    std::array<std::reference_wrapper<const IImageConst>, 10> imageList = {
         std::cref(sLcdDigit0), std::cref(sLcdDigit1), std::cref(sLcdDigit2),
         std::cref(sLcdDigit3), std::cref(sLcdDigit4), std::cref(sLcdDigit5),
         std::cref(sLcdDigit6), std::cref(sLcdDigit7), std::cref(sLcdDigit8),
@@ -149,8 +149,8 @@ extern "C" void app_main(void)
     std::string qrCodeString = wifiManager.GetQrCodeString();
     ESP_LOGI(TAG, "QR code string: %s", qrCodeString.data());
     QrScreen::QrScreen qrScreen(qrCodeString);
-
-    IImage& qrImage = qrScreen.GetImage();
+ 
+    IImageConst& qrImage = qrScreen.GetImage();
     sDisplay.WriteImage(qrImage, 5, 5);
 
     while(1)

@@ -19,7 +19,7 @@ namespace QrScreen
         
     QrScreen(std::string_view text);
     
-    St7789v::IImage& GetImage();
+    St7789v::IImageConst& GetImage();
     
     };
 }

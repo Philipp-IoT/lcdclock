@@ -19,10 +19,10 @@ namespace St7789v
      * 
      * It can be only a part of the display area.
      */
-    class IImage
+    class IImageConst
     {
     public:
-        virtual ~IImage() = default;
+        virtual ~IImageConst() = default;
 
         /**
          * @brief Get the width of the image section

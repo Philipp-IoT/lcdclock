@@ -15,7 +15,7 @@ namespace
 {
     const char* TAG = "qr_screen";
 
-    class QrImage : public St7789v::IImage
+    class QrImage : public St7789v::IImageConst
     {
     public:
         QrImage(esp_qrcode_handle_t qrCode)
@@ -33,7 +33,6 @@ namespace
                 mSize = size + 4;
 
                 int border = 2;
-                unsigned char num = 0;
 
                 for (int y = -border; y < size + border; y += 1)
                 {
@@ -99,7 +98,7 @@ namespace QrScreen
 
     }
 
-    St7789v::IImage& QrScreen::GetImage()
+    St7789v::IImageConst& QrScreen::GetImage()
     {
         return sQrImage;
     }
