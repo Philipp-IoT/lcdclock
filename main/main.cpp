@@ -12,6 +12,7 @@
 #include "st7789/Transport.hpp"
 #include "st7789/displays/Display1_14A.hpp"
 #include "st7789/Display.hpp"
+#include "st7789/ImageStatic.hpp"
 
 static const char *TAG = "example";
 
@@ -147,11 +148,15 @@ extern "C" void app_main(void)
     vTaskDelay(pdMS_TO_TICKS(1000));
 
     std::string qrCodeString = wifiManager.GetQrCodeString();
+    static St7789v::ImageStatic<sDisplayConfig.GetWidth(), sDisplayConfig.GetHeight()> qrCodeImage;
+
     ESP_LOGI(TAG, "QR code string: %s", qrCodeString.data());
-    QrScreen::QrScreen qrScreen(qrCodeString);
+    QrScreen::QrScreen qrScreen(qrCodeImage);
+
+    qrScreen.Generate(qrCodeString);
  
     IImageConst& qrImage = qrScreen.GetImage();
-    sDisplay.WriteImage(qrImage, 5, 5);
+    sDisplay.WriteImage(qrImage, 0, 0);
 
     while(1)
     {
