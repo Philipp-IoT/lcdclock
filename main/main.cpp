@@ -36,9 +36,12 @@ static const char *TAG = "example";
 
 #include "wifi_provisioning.hpp"
 
+#include "qr_screen.hpp"
+
 using namespace components::StatusLed;
 using namespace St7789v;
 using namespace St7789v::Esp32;
+using namespace QrScreen;
 
 extern "C" void app_main(void)
 {
@@ -107,6 +110,8 @@ extern "C" void app_main(void)
     sDisplay.Init();
     vTaskDelay(pdMS_TO_TICKS(100));
 
+   
+
     class TestImage : public IImage
     {
     public:
@@ -122,7 +127,12 @@ extern "C" void app_main(void)
         std::span<const uint8_t> mData;
     };
     TestImage image(image_width, image_height, image_data);
-    sDisplay.WriteImage(sLcdDigit0, 0, 0);
+
+    std::vector<uint8_t> blackScreenData;
+    blackScreenData.resize(image_width * image_height * 2, 0x00);
+    TestImage blackScreen(image_width, image_height, blackScreenData);
+
+    sDisplay.WriteImage(blackScreen, 0, 0);
 
     std::array<std::reference_wrapper<const IImage>, 10> imageList = {
         std::cref(sLcdDigit0), std::cref(sLcdDigit1), std::cref(sLcdDigit2),
@@ -132,7 +142,22 @@ extern "C" void app_main(void)
 
     //wifi_start_provisioning_task();
     auto& wifiManager = wifi::provisioning::Manager::GetInstance();
-    wifiManager.StartTask();
+    wifiManager.StartTask(true);
+
+    vTaskDelay(pdMS_TO_TICKS(1000));
+
+    std::string qrCodeString = wifiManager.GetQrCodeString();
+    ESP_LOGI(TAG, "QR code string: %s", qrCodeString.data());
+    QrScreen::QrScreen qrScreen(qrCodeString);
+
+    IImage& qrImage = qrScreen.GetImage();
+    sDisplay.WriteImage(qrImage, 5, 5);
+
+    while(1)
+    {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }    
+
 
     //wifi_provisioning_init();
 
