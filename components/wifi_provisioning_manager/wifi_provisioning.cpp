@@ -52,8 +52,9 @@ namespace wifi::provisioning
         return mState;
     }
 
-    void Manager::StartTask()
+    void Manager::StartTask(bool resetProvisioning)
     {
+        mResetProvisioning = resetProvisioning;
         xTaskCreate(TaskFunctionWrapper, "wifi_prov_task", 4096, NULL, 5, &mTaskHandle);
         configASSERT(mTaskHandle != NULL);
     }
@@ -139,13 +140,16 @@ namespace wifi::provisioning
         ESP_ERROR_CHECK(wifi_prov_mgr_init(config));
 
         bool provisioned = false;
-#ifdef CONFIG_EXAMPLE_RESET_PROVISIONED
-        wifi_prov_mgr_reset_provisioning();
-#else
-        /* Let's find out if the device is provisioned */
-        ESP_ERROR_CHECK(wifi_prov_mgr_is_provisioned(&provisioned));
 
-#endif
+        if (mResetProvisioning)
+        {
+            wifi_prov_mgr_reset_provisioning();
+        }
+        else
+        {
+            /* Let's find out if the device is provisioned */
+            ESP_ERROR_CHECK(wifi_prov_mgr_is_provisioned(&provisioned));
+        }
         /* If device is not yet provisioned start provisioning service */
         if (!provisioned)
         {
@@ -300,6 +304,9 @@ namespace wifi::provisioning
         esp_qrcode_generate(&cfg, payload);
 #endif /* CONFIG_APP_WIFI_PROV_SHOW_QR */
         ESP_LOGI(TAG, "If QR code is not visible, copy paste the below URL in a browser.\n%s?data=%s", QRCODE_BASE_URL, payload);
+
+        mQrCodeString = std::string{payload};
+
     }
 
     void Manager::EventHandler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data)
