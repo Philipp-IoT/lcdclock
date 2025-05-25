@@ -9,7 +9,7 @@
 #pragma once
 
 #include "IDisplayConfig.hpp"
-#include "IImage.hpp"
+#include "IImageConst.hpp"
 #include "ITransport.hpp"
 #include "ILogging.hpp"
 
