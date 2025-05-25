@@ -17,10 +17,16 @@ namespace QrScreen
     {
     public:
         
-    QrScreen(std::string_view text);
+    QrScreen(St7789v::IImage &image) : mImage(image) {}
     
-    St7789v::IImageConst& GetImage();
-    
+    bool Generate(std::string_view text);
+
+    St7789v::IImageConst& GetImage() const { return mImage; }
+
+    private:
+        St7789v::IImage& mImage;
+
+        bool RenderQrCode(const uint8_t* qrCodeBuffer);
     };
 }
 

@@ -8,6 +8,7 @@
 
 #include "qr_screen.hpp"
 #include "qrcode.h"
+#include "qrcodegen.h"
 
 #include <vector>
 
@@ -82,24 +83,92 @@ namespace
 
 namespace QrScreen
 {
-    QrScreen::QrScreen(std::string_view text)
+    bool QrScreen::Generate(std::string_view text)
     {
-        esp_qrcode_config_t cfg = QR_CONFIG;
-        esp_err_t state = esp_qrcode_generate(&cfg, text.data());
+        bool success = true;
 
-        if (state == ESP_OK)
+        struct QrCodeBufferWrapper
         {
-            ESP_LOGI(TAG, "QR code generated successfully");
+            uint8_t qrBuffer[qrcodegen_BUFFER_LEN_FOR_VERSION(QR_CONFIG.max_qrcode_version)];
+            uint8_t tempBuffer[qrcodegen_BUFFER_LEN_FOR_VERSION(QR_CONFIG.max_qrcode_version)];
+        };
+
+        void* bufferRaw = calloc(1, sizeof(QrCodeBufferWrapper));
+        if (bufferRaw == nullptr)
+        {
+            ESP_LOGE(TAG, "Failed to allocate memory for QR code buffer");
+            success = false;
+        }
+
+        QrCodeBufferWrapper* buffer = static_cast<QrCodeBufferWrapper*>(bufferRaw);
+
+        if (success)
+        {
+            success = qrcodegen_encodeText(text.data(), buffer->tempBuffer, buffer->qrBuffer, qrcodegen_Ecc_LOW,
+                                           qrcodegen_VERSION_MIN, QR_CONFIG.max_qrcode_version,
+                                           qrcodegen_Mask_AUTO, true);
+        }
+
+        if(success)
+        {
+            RenderQrCode(buffer->qrBuffer);
+        }
+
+        if(bufferRaw != nullptr)
+        {
+            free(bufferRaw);
+        }
+
+        return success;
+    }
+
+    bool QrScreen::RenderQrCode(const uint8_t* qrCodeBuffer)
+    {
+        bool success = true;
+        if (qrCodeBuffer != nullptr)
+        {              
+            const int border = 6;
+            const auto sizeQr = qrcodegen_getSize(qrCodeBuffer);
+            const auto scaleFactorX = mImage.GetWidth() / (sizeQr + (2 * border));
+            const auto scaleFactorY = mImage.GetHeight() / (sizeQr + (2 * border));
+            const auto scaleFactor = std::min(scaleFactorX, scaleFactorY);
+            const auto sizeImg = sizeQr * scaleFactor;
+            const auto xOffset = (mImage.GetWidth() - (sizeImg)) / 2;
+            const auto yOffset = (mImage.GetHeight() - (sizeImg)) / 2;
+
+
+            for (int y = -border; y < sizeImg + border; y += 1)
+            {
+                for (int x = -border; x < sizeImg + border; x += 1)
+                {
+
+                    const auto xImg = border + xOffset + x;
+                    const auto yImg = border + yOffset + y;
+                    const auto xQr = x / scaleFactor;
+                    const auto yQr = y / scaleFactor;
+
+                    if ((x >= 0) &&
+                        (y >= 0) &&
+                        (x < sizeImg) &&
+                        (y < sizeImg) && 
+                        qrcodegen_getModule(qrCodeBuffer, xQr, yQr))
+                    {
+                        mImage.SetPixel(xImg, yImg, 0x0000);
+                    }
+                    else
+                    {
+                        mImage.SetPixel(xImg, yImg, 0xFFFF);
+                    }
+                }
+            }
         }
         else
         {
-            ESP_LOGE(TAG, "Failed to generate QR code");
+            ESP_LOGE(TAG, "QR code buffer is null");
+            success = false;
         }
 
+        return success;
     }
 
-    St7789v::IImageConst& QrScreen::GetImage()
-    {
-        return sQrImage;
-    }
 }
