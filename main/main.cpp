@@ -98,12 +98,12 @@ extern "C" void app_main(void)
 
     static EspLogging sLogging{};
 
-    static SpiTransport sTransport{{.mosi = GPIO_NUM_4,
-                                    .sclk = GPIO_NUM_5,
-                                    .cs = GPIO_NUM_1,
-                                    .dc = GPIO_NUM_2,
-                                    .reset = GPIO_NUM_3,
-                                    .backlight = GPIO_NUM_0}};
+    static SpiTransport sTransport{{.mosi = GPIO_NUM_2,
+                                    .sclk = GPIO_NUM_0,
+                                    .cs = GPIO_NUM_5,
+                                    .dc = GPIO_NUM_3,
+                                    .reset = GPIO_NUM_1,
+                                    .backlight = GPIO_NUM_4}};
 
     static Display sDisplay{sTransport, sDisplayConfig, sLogging};
 

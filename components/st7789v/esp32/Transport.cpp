@@ -36,6 +36,9 @@ namespace St7789v::Esp32
         busConfig.max_transfer_sz = 0; // Use default
         ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &busConfig, SPI_DMA_CH_AUTO));
 
+        // Set backlight to high
+        gpio_set_level(mGpioConfig.backlight, 1);
+
         // Reset the display
         gpio_set_level(mGpioConfig.reset, 0);
         vTaskDelay(pdMS_TO_TICKS(100));
