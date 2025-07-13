@@ -27,8 +27,10 @@
 
 #include "wifi_provisioning.hpp"
 
+#include "provisioning_events.hpp"
+
 namespace {
-    const char *TAG = "app";
+    const char *TAG = "prov";
 }
 
 namespace wifi::provisioning
@@ -41,15 +43,18 @@ namespace wifi::provisioning
             mState = state;
             xSemaphoreGive(mStateMutex);
         }
+        ProvisoningEventDispatcher::OnProvisioningEvent(state);
     }
 
     ProvisioningState Manager::GetState() const
     {
-        if (xSemaphoreTake(mStateMutex, portMAX_DELAY) != pdTRUE)
+        auto state = ProvisioningState::ERROR;
+        if (xSemaphoreTake(mStateMutex, portMAX_DELAY) == pdTRUE)
         {
-            return ProvisioningState::ERROR;
+            state = mState;
+            xSemaphoreGive(mStateMutex);
         }
-        return mState;
+        return state;
     }
 
     void Manager::StartTask(bool resetProvisioning)
@@ -62,7 +67,6 @@ namespace wifi::provisioning
     void Manager::TaskFunctionWrapper(void* pvParameters)
     {
         Manager::GetInstance().TaskFunction();
-        vTaskDelete(NULL);
     }
 
     void Manager::EventHandlerWrapper(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data)
@@ -84,7 +88,7 @@ namespace wifi::provisioning
         while (1)
         {
             vTaskDelay(pdMS_TO_TICKS(1000));
-            ESP_LOGI(TAG, "Wi-Fi provisioning task running as class");
+            ESP_LOGV(TAG, "Wi-Fi provisioning task running as class");
         }
     }
 
@@ -154,6 +158,8 @@ namespace wifi::provisioning
         if (!provisioned)
         {
             ESP_LOGI(TAG, "Starting provisioning");
+
+            SetState(ProvisioningState::WAITING_FOR_PROVISIONING);
 
             /* What is the Device Service Name that we want
              * This translates to :
@@ -249,6 +255,7 @@ namespace wifi::provisioning
         else
         {
             ESP_LOGI(TAG, "Already provisioned, starting Wi-Fi STA");
+            SetState(ProvisioningState::WAIT_FOR_CONNECTION);
 
             /* We don't need the manager as device is already provisioned,
              * so let's release it's resources */
@@ -365,6 +372,11 @@ namespace wifi::provisioning
                 break;
             case WIFI_EVENT_STA_DISCONNECTED:
                 ESP_LOGI(TAG, "Disconnected. Connecting to the AP again...");
+                if(arg != nullptr)
+                {
+                    Manager* instance = static_cast<Manager*>(arg);
+                    instance->SetState(ProvisioningState::WAIT_FOR_CONNECTION);
+                }
                 esp_wifi_connect();
                 break;
             default:
@@ -375,6 +387,11 @@ namespace wifi::provisioning
         {
             ip_event_got_ip_t* event = (ip_event_got_ip_t*)event_data;
             ESP_LOGI(TAG, "Connected with IP Address:" IPSTR, IP2STR(&event->ip_info.ip));
+            if(arg != nullptr)
+            {
+                Manager* instance = static_cast<Manager*>(arg);
+                instance->SetState(ProvisioningState::CONNECTED);
+            }
             /* Signal main application to continue execution */
             // xEventGroupSetBits(wifi_event_group, WIFI_CONNECTED_EVENT);
         }
