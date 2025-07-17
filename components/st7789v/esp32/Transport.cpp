@@ -54,7 +54,7 @@ namespace St7789v::Esp32
 
         SetSpiConfigType(SpiConfigType::Write);
 
-        spi_device_acquire_bus(mSpiHandle, portMAX_DELAY);
+        spi_device_acquire_bus(mGpioConfig.spiHandle, portMAX_DELAY);
 
         uint32_t dataTransmissionCount = 1 + (transmissionFrame.GetData().size()) / DMA_TX_CHUNK_SIZE;
         uint32_t totalTransmissionCount = 1 + dataTransmissionCount;
@@ -87,7 +87,7 @@ namespace St7789v::Esp32
 
         // Fist send command, with DC low
         gpio_set_level(mGpioConfig.dc, 0);
-        ret = spi_device_transmit(mSpiHandle, &spiTransactions[0]);
+        ret = spi_device_transmit(mGpioConfig.spiHandle, &spiTransactions[0]);
         if (ret != ESP_OK)
         {
             ESP_LOGE(TAG, "Could not send command to display!");
@@ -99,7 +99,7 @@ namespace St7789v::Esp32
             // Now queue all the data
             for (size_t i = 0; i < dataTransmissionCount; i++)
             {
-                ret = spi_device_queue_trans(mSpiHandle, &spiTransactions[1 + i], portMAX_DELAY);
+                ret = spi_device_queue_trans(mGpioConfig.spiHandle, &spiTransactions[1 + i], portMAX_DELAY);
                 if (ret != ESP_OK)
                 {
                     ESP_LOGE(TAG, "Could not queue data %u to display!", i);
@@ -110,7 +110,7 @@ namespace St7789v::Esp32
             // Wait for all transactions to finish
             for (size_t i = 0; i < dataTransmissionCount; i++)
             {
-                ret = spi_device_get_trans_result(mSpiHandle, &rtrans, 100);
+                ret = spi_device_get_trans_result(mGpioConfig.spiHandle, &rtrans, 100);
                 if (ret != ESP_OK)
                 {
                     ESP_LOGE(TAG, "Could not send packet %u to display!", i);
@@ -118,7 +118,7 @@ namespace St7789v::Esp32
                 }
             }
         }
-        spi_device_release_bus(mSpiHandle);
+        spi_device_release_bus(mGpioConfig.spiHandle);
 
         if (transmissionFrame.HasDelay())
         {
@@ -142,7 +142,7 @@ namespace St7789v::Esp32
 
         SetSpiConfigType(SpiConfigType::Read);
 
-        spi_device_acquire_bus(mSpiHandle, portMAX_DELAY);
+        spi_device_acquire_bus(mGpioConfig.spiHandle, portMAX_DELAY);
 
         gpio_set_level(mGpioConfig.dc, 0);
 
@@ -157,7 +157,7 @@ namespace St7789v::Esp32
         spiTransaction.rxlength = 0;
         spiTransaction.tx_buffer = &cmd;
         spiTransaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
-        ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction);
+        ret = spi_device_polling_transmit(mGpioConfig.spiHandle, &spiTransaction);
 
         if (ret != ESP_OK)
         {
@@ -172,7 +172,7 @@ namespace St7789v::Esp32
             spiTransaction.tx_buffer = NULL;
             spiTransaction.flags = 0;
 
-            ret = spi_device_polling_transmit(mSpiHandle, &spiTransaction); 
+            ret = spi_device_polling_transmit(mGpioConfig.spiHandle, &spiTransaction); 
 
             if (ret != ESP_OK)
             {
@@ -180,7 +180,7 @@ namespace St7789v::Esp32
             }
         }
 
-        spi_device_release_bus(mSpiHandle);
+        spi_device_release_bus(mGpioConfig.spiHandle);
 
         gpio_set_level(mGpioConfig.dc, 0);
 
@@ -188,16 +188,16 @@ namespace St7789v::Esp32
 
     SpiConfigType SpiTransport::GetSpiConfigType() const
     {
-        return mSpiConfigType;
+        return mGpioConfig.spiConfigType;
     }
 
     void SpiTransport::SetSpiConfigType(SpiConfigType configType)
     {
-        if ((mSpiConfigType != configType) && (configType != SpiConfigType::Unconfigured))
+        if ((mGpioConfig.spiConfigType != configType) && (configType != SpiConfigType::Unconfigured))
         {
-            if (mSpiConfigType != SpiConfigType::Unconfigured)
+            if (mGpioConfig.spiConfigType != SpiConfigType::Unconfigured)
             {
-                ESP_ERROR_CHECK(spi_bus_remove_device(mSpiHandle));
+                ESP_ERROR_CHECK(spi_bus_remove_device(mGpioConfig.spiHandle));
             }
 
             spi_device_interface_config_t devConfig = {};
@@ -224,9 +224,9 @@ namespace St7789v::Esp32
                 devConfig.flags = SPI_DEVICE_HALFDUPLEX;
             }
 
-            ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &devConfig, &mSpiHandle));
+            ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &devConfig, &mGpioConfig.spiHandle));
 
-            mSpiConfigType = configType;
+            mGpioConfig.spiConfigType = configType;
         }
     }
 
