@@ -15,17 +15,6 @@
 namespace St7789v::Esp32
 {
 
-    /// GPIO configuration for the display
-    struct GpioConfig
-    {
-        gpio_num_t mosi;       ///< MOSI / SDA
-        gpio_num_t sclk;       ///< SCLK / SCL
-        gpio_num_t cs;         ///< Chip Select
-        gpio_num_t dc;         ///< Data/Command pin
-        gpio_num_t reset;      ///< Reset pin
-        gpio_num_t backlight;  ///< Backlight pin
-    };
-
     /**
      * @brief In ESP32, different SPI configurations are needed for reading and writing
      *        This enum is used to keep track of the current configuration.
@@ -35,6 +24,19 @@ namespace St7789v::Esp32
         Unconfigured,  ///< No configuration set (initial state)
         Read,          ///< Configuration for reading is active
         Write,         ///< Configuration for writing is active
+    };
+
+    /// GPIO configuration for the display
+    struct GpioConfig
+    {
+        gpio_num_t mosi;       ///< MOSI / SDA
+        gpio_num_t sclk;       ///< SCLK / SCL
+        gpio_num_t cs;         ///< Chip Select
+        gpio_num_t dc;         ///< Data/Command pin
+        gpio_num_t reset;      ///< Reset pin
+        gpio_num_t backlight;  ///< Backlight pin
+        spi_device_handle_t spiHandle;
+        SpiConfigType spiConfigType{SpiConfigType::Unconfigured};
     };
 
     /**
@@ -67,11 +69,9 @@ namespace St7789v::Esp32
 
         // Set the SPI configuration type
         void SetSpiConfigType(SpiConfigType configType);
-
-        SpiConfigType mSpiConfigType{SpiConfigType::Unconfigured};
+ 
         GpioConfig mGpioConfig;
-        spi_device_handle_t mSpiHandle;
-
+        
         // DMA chunk size for transmission
         static constexpr inline uint32_t DMA_TX_CHUNK_SIZE = 4092; // 4092 bytes is the maximum size for a single DMA transfer
     };
