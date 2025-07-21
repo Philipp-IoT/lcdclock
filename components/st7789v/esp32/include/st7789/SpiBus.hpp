@@ -23,7 +23,6 @@ namespace St7789v::Esp32
         gpio_num_t sclk;       ///< SCLK / SCL
         gpio_num_t dc;         ///< Data/Command pin
         gpio_num_t reset;      ///< Reset pin
-        gpio_num_t backlight;  ///< Backlight pin
     };
 
 

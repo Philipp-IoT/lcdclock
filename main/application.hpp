@@ -95,8 +95,7 @@ namespace Application
         static constexpr St7789v::Esp32::SpiBusConfig GPIO_CONFIG_BASE{.mosi = GPIO_NUM_2,
                                                   .sclk = GPIO_NUM_0,
                                                   .dc = GPIO_NUM_3,
-                                                  .reset = GPIO_NUM_1,
-                                                  .backlight = GPIO_NUM_4};  ///< GPIO configuration for the display
+                                                  .reset = GPIO_NUM_1};  ///< GPIO configuration for the display
 
         //St7789v::Esp32::DisplayConfig mDisplay0Config{.spiHandle = nullptr, .cs = GPIO_NUM_5};  ///< Display configuration for the SPI transport
 
