@@ -16,6 +16,8 @@ set(IMG_LIST
     "7"
     "8"
     "9"
+    "dot_bg"
+    "dot_on"
 )
 
 idf_component_register(

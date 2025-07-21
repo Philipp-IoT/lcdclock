@@ -14,7 +14,8 @@
 
 #include "st7789/Display.hpp"
 #include "st7789/ImageStatic.hpp"
-#include "st7789/Transport.hpp"
+#include "st7789/SpiBus.hpp"
+#include "st7789/SpiTransport.hpp"
 #include "st7789/displays/Display1_14A.hpp"
 
 #include "wifi_provisioning.hpp"
@@ -91,14 +92,34 @@ namespace Application
 
         St7789v::ILogging& mLogging;
 
-        St7789v::Esp32::SpiTransport mTransport{{.mosi = GPIO_NUM_2,
-                                                 .sclk = GPIO_NUM_0,
-                                                 .cs = GPIO_NUM_5,
-                                                 .dc = GPIO_NUM_3,
-                                                 .reset = GPIO_NUM_1,
-                                                 .backlight = GPIO_NUM_4}};
+        static constexpr St7789v::Esp32::SpiBusConfig GPIO_CONFIG_BASE{.mosi = GPIO_NUM_2,
+                                                  .sclk = GPIO_NUM_0,
+                                                  .dc = GPIO_NUM_3,
+                                                  .reset = GPIO_NUM_1,
+                                                  .backlight = GPIO_NUM_4};  ///< GPIO configuration for the display
 
+        //St7789v::Esp32::DisplayConfig mDisplay0Config{.spiHandle = nullptr, .cs = GPIO_NUM_5};  ///< Display configuration for the SPI transport
+
+        //std::array<std::reference_wrapper<St7789v::Esp32::DisplayConfig>, 1> mDisplayConfigs{mDisplay0Config};  ///< Array of display configurations
+
+        //St7789v::Esp32::SpiTransport mTransport{GPIO_CONFIG_BASE, mDisplayConfigs};  ///< SPI transport layer for the display
+
+        St7789v::Esp32::SpiBus mBus{GPIO_CONFIG_BASE};  ///< SPI transport layer for the display
+        
+        St7789v::Esp32::SpiTransport mTransport{mBus, GPIO_NUM_5};  ///< SPI transport layer for the display
         St7789v::Display mDisplay;
+
+        St7789v::Esp32::SpiTransport mTransport2{mBus, GPIO_NUM_22};  ///< SPI transport layer for the display
+        St7789v::Display mDisplay2;
+
+        St7789v::Esp32::SpiTransport mTransport3{mBus, GPIO_NUM_21};  ///< SPI transport layer for the display
+        St7789v::Display mDisplay3;
+
+        St7789v::Esp32::SpiTransport mTransport4{mBus, GPIO_NUM_20};  ///< SPI transport layer for the display
+        St7789v::Display mDisplay4;
+
+        St7789v::Esp32::SpiTransport mTransport5{mBus, GPIO_NUM_19};  ///< SPI transport layer for the display
+        St7789v::Display mDisplay5;
 
         static constexpr St7789v::Dispay1_14A::DisplayConfig sDisplayConfig{St7789v::Dispay1_14A::DisplayConfig()};  ///< Display configuration
 
