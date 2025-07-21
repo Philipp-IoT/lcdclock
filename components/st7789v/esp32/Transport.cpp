@@ -12,16 +12,15 @@ static constexpr char TAG[] = "st7789v";
 namespace St7789v::Esp32
 {
 
-    SpiTransport::SpiTransport(const GpioConfig &gpioConfig)
-        : mGpioConfig(gpioConfig)
-    {
-    }
-
     void SpiTransport::Init()
     {
         // GPIO config
         gpio_config_t ioConfig = {};
-        ioConfig.pin_bit_mask = (1ULL << mGpioConfig.cs) | (1ULL << mGpioConfig.dc) | (1ULL << mGpioConfig.backlight | (1ULL << mGpioConfig.reset));
+        ioConfig.pin_bit_mask = (1ULL << mGpioConfig.dc) | (1ULL << mGpioConfig.backlight | (1ULL << mGpioConfig.reset));
+        for (const auto& displayConfig : mDisplayConfigs)
+        {
+            ioConfig.pin_bit_mask |= (1ULL << displayConfig.get().cs);
+        }
         ioConfig.mode = GPIO_MODE_OUTPUT;
         ioConfig.pull_up_en = GPIO_PULLUP_DISABLE;
         gpio_config(&ioConfig);
@@ -54,7 +53,7 @@ namespace St7789v::Esp32
 
         SetSpiConfigType(SpiConfigType::Write);
 
-        spi_device_acquire_bus(mGpioConfig.spiHandle, portMAX_DELAY);
+        spi_device_acquire_bus(mActiveDisplayConfig->spiHandle, portMAX_DELAY);
 
         uint32_t dataTransmissionCount = 1 + (transmissionFrame.GetData().size()) / DMA_TX_CHUNK_SIZE;
         uint32_t totalTransmissionCount = 1 + dataTransmissionCount;
@@ -87,7 +86,7 @@ namespace St7789v::Esp32
 
         // Fist send command, with DC low
         gpio_set_level(mGpioConfig.dc, 0);
-        ret = spi_device_transmit(mGpioConfig.spiHandle, &spiTransactions[0]);
+        ret = spi_device_transmit(mActiveDisplayConfig->spiHandle, &spiTransactions[0]);
         if (ret != ESP_OK)
         {
             ESP_LOGE(TAG, "Could not send command to display!");
@@ -99,7 +98,7 @@ namespace St7789v::Esp32
             // Now queue all the data
             for (size_t i = 0; i < dataTransmissionCount; i++)
             {
-                ret = spi_device_queue_trans(mGpioConfig.spiHandle, &spiTransactions[1 + i], portMAX_DELAY);
+                ret = spi_device_queue_trans(mActiveDisplayConfig->spiHandle, &spiTransactions[1 + i], portMAX_DELAY);
                 if (ret != ESP_OK)
                 {
                     ESP_LOGE(TAG, "Could not queue data %u to display!", i);
@@ -110,7 +109,7 @@ namespace St7789v::Esp32
             // Wait for all transactions to finish
             for (size_t i = 0; i < dataTransmissionCount; i++)
             {
-                ret = spi_device_get_trans_result(mGpioConfig.spiHandle, &rtrans, 100);
+                ret = spi_device_get_trans_result(mActiveDisplayConfig->spiHandle, &rtrans, 100);
                 if (ret != ESP_OK)
                 {
                     ESP_LOGE(TAG, "Could not send packet %u to display!", i);
@@ -118,7 +117,7 @@ namespace St7789v::Esp32
                 }
             }
         }
-        spi_device_release_bus(mGpioConfig.spiHandle);
+        spi_device_release_bus(mActiveDisplayConfig->spiHandle);
 
         if (transmissionFrame.HasDelay())
         {
@@ -142,7 +141,7 @@ namespace St7789v::Esp32
 
         SetSpiConfigType(SpiConfigType::Read);
 
-        spi_device_acquire_bus(mGpioConfig.spiHandle, portMAX_DELAY);
+        spi_device_acquire_bus(mActiveDisplayConfig->spiHandle, portMAX_DELAY);
 
         gpio_set_level(mGpioConfig.dc, 0);
 
@@ -157,7 +156,7 @@ namespace St7789v::Esp32
         spiTransaction.rxlength = 0;
         spiTransaction.tx_buffer = &cmd;
         spiTransaction.flags = SPI_TRANS_CS_KEEP_ACTIVE;
-        ret = spi_device_polling_transmit(mGpioConfig.spiHandle, &spiTransaction);
+        ret = spi_device_polling_transmit(mActiveDisplayConfig->spiHandle, &spiTransaction);
 
         if (ret != ESP_OK)
         {
@@ -172,7 +171,7 @@ namespace St7789v::Esp32
             spiTransaction.tx_buffer = NULL;
             spiTransaction.flags = 0;
 
-            ret = spi_device_polling_transmit(mGpioConfig.spiHandle, &spiTransaction); 
+            ret = spi_device_polling_transmit(mActiveDisplayConfig->spiHandle, &spiTransaction); 
 
             if (ret != ESP_OK)
             {
@@ -180,7 +179,7 @@ namespace St7789v::Esp32
             }
         }
 
-        spi_device_release_bus(mGpioConfig.spiHandle);
+        spi_device_release_bus(mActiveDisplayConfig->spiHandle);
 
         gpio_set_level(mGpioConfig.dc, 0);
 
@@ -188,22 +187,22 @@ namespace St7789v::Esp32
 
     SpiConfigType SpiTransport::GetSpiConfigType() const
     {
-        return mGpioConfig.spiConfigType;
+        return mActiveDisplayConfig->spiConfigType;
     }
 
     void SpiTransport::SetSpiConfigType(SpiConfigType configType)
     {
-        if ((mGpioConfig.spiConfigType != configType) && (configType != SpiConfigType::Unconfigured))
+        if ((mActiveDisplayConfig->spiConfigType != configType) && (configType != SpiConfigType::Unconfigured))
         {
-            if (mGpioConfig.spiConfigType != SpiConfigType::Unconfigured)
+            if (mActiveDisplayConfig->spiConfigType != SpiConfigType::Unconfigured)
             {
-                ESP_ERROR_CHECK(spi_bus_remove_device(mGpioConfig.spiHandle));
+                ESP_ERROR_CHECK(spi_bus_remove_device(mActiveDisplayConfig->spiHandle));
             }
 
             spi_device_interface_config_t devConfig = {};
             devConfig.clock_speed_hz = 10'000'000;
             devConfig.mode = 0;
-            devConfig.spics_io_num = mGpioConfig.cs;
+            devConfig.spics_io_num = mActiveDisplayConfig->cs;
             devConfig.queue_size = 128;
             devConfig.address_bits = 0;
             devConfig.command_bits = 0;
@@ -224,9 +223,9 @@ namespace St7789v::Esp32
                 devConfig.flags = SPI_DEVICE_HALFDUPLEX;
             }
 
-            ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &devConfig, &mGpioConfig.spiHandle));
+            ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &devConfig, &mActiveDisplayConfig->spiHandle));
 
-            mGpioConfig.spiConfigType = configType;
+            mActiveDisplayConfig->spiConfigType = configType;
         }
     }
 

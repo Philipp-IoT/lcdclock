@@ -18,7 +18,8 @@
 
 #include <esp_log.h>
 
-#include "st7789/Transport.hpp"
+#include "st7789/SpiBus.hpp"
+#include "st7789/SpiTransport.hpp"
 #include "st7789/displays/Display1_14A.hpp"
 #include "st7789/Display.hpp"
 #include "st7789/ImageStatic.hpp"
@@ -37,6 +38,8 @@
 #include "img_7.hpp"
 #include "img_8.hpp"
 #include "img_9.hpp"
+#include "img_dot_bg.hpp"
+#include "img_dot_on.hpp"
 
 using namespace St7789v;
 using namespace St7789v::Esp32;
@@ -100,7 +103,11 @@ namespace Application
 
     Application::Application()
         : mLogging{sLogging}, 
-          mDisplay(mTransport, sDisplayConfig, mLogging)
+          mDisplay(mTransport, sDisplayConfig, mLogging),
+          mDisplay2(mTransport2, sDisplayConfig, mLogging),
+          mDisplay3(mTransport3, sDisplayConfig, mLogging),
+          mDisplay4(mTransport4, sDisplayConfig, mLogging),
+          mDisplay5(mTransport5, sDisplayConfig, mLogging)
     {
     }
 
@@ -193,8 +200,17 @@ namespace Application
     {
         auto nextState = ApplicationState::TIME_NOT_SYNCED;
 
+        mBus.Init();
         mTransport.Init();
         mDisplay.Init();
+        mTransport2.Init();
+        mDisplay2.Init();
+        mTransport3.Init();
+        mDisplay3.Init();
+        mTransport4.Init();
+        mDisplay4.Init();
+        mTransport5.Init();
+        mDisplay5.Init();
 
         vTaskDelay(pdMS_TO_TICKS(100));
    
@@ -223,6 +239,10 @@ namespace Application
         TestImage blackScreen(image_width, image_height, blackScreenData);
 
         mDisplay.WriteImage(blackScreen, 0, 0);
+        mDisplay2.WriteImage(blackScreen, 0, 0);
+        mDisplay3.WriteImage(blackScreen, 0, 0);
+        mDisplay4.WriteImage(blackScreen, 0, 0);
+        mDisplay5.WriteImage(blackScreen, 0, 0);
 
         return nextState;
     }
@@ -253,6 +273,9 @@ namespace Application
         {
             ESP_LOGI(TAG, "Wi-Fi connected. Starting time synchronization.");
             esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+            // Set timezone to Europe/Berlin
+            setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+            tzset();
             esp_netif_sntp_init(&config);
             esp_netif_sntp_start();
 
@@ -284,9 +307,28 @@ namespace Application
         ESP_LOGI(TAG, "Current time: %s", timeString);
 
         // Output current second 
-        int currentSecond = timeinfo.tm_sec % 10;  // Get the last digit of the second
+        int currentSecond = timeinfo.tm_min % 10;  // Get the last digit of the minute
         mDisplay.WriteImage(DIGIT_IMAGES[currentSecond].get(), 0, 0);
 
+        int currentSecond2 = (timeinfo.tm_min / 10) % 10;  // Get the minute tens digit
+        mDisplay2.WriteImage(DIGIT_IMAGES[currentSecond2].get(), 0, 0);
+
+        int second_even = timeinfo.tm_sec % 2;
+        if (second_even)
+        {
+            mDisplay3.WriteImage(sLcdDigitdot_on, 0, 0);
+        }
+        else
+        {
+            mDisplay3.WriteImage(sLcdDigitdot_bg, 0, 0);
+        }
+        //mDisplay3.WriteImage(DIGIT_IMAGES[0].get(), 0, 0);
+
+        int currentMinute = timeinfo.tm_hour % 10;  // Get the last digit of the hour
+        mDisplay4.WriteImage(DIGIT_IMAGES[currentMinute].get(), 0, 0);
+
+        int currentMinute2 = (timeinfo.tm_hour / 10) % 10;  // Get the hour tens digit
+        mDisplay5.WriteImage(DIGIT_IMAGES[currentMinute2].get(), 0, 0);
 
         return nextState;
     }
