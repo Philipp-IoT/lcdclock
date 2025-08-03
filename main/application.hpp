@@ -20,16 +20,18 @@
 
 #include "wifi_provisioning.hpp"
 
-#include "img_0.hpp"
-#include "img_1.hpp"
-#include "img_2.hpp"
-#include "img_3.hpp"
-#include "img_4.hpp"
-#include "img_5.hpp"
-#include "img_6.hpp"
-#include "img_7.hpp"
-#include "img_8.hpp"
-#include "img_9.hpp"
+#include "nixie/img_0.hpp"
+#include "nixie/img_1.hpp"
+#include "nixie/img_2.hpp"
+#include "nixie/img_3.hpp"
+#include "nixie/img_4.hpp"
+#include "nixie/img_5.hpp"
+#include "nixie/img_6.hpp"
+#include "nixie/img_7.hpp"
+#include "nixie/img_8.hpp"
+#include "nixie/img_9.hpp"
+#include "nixie/img_dot_bg.hpp"
+#include "nixie/img_dot_on.hpp"
 
 namespace Application
 {
@@ -125,10 +127,10 @@ namespace Application
         wifi::provisioning::Manager& mProvisioningManager{wifi::provisioning::Manager::GetInstance()};  ///< Reference to the Wi-Fi provisioning manager
 
         const std::array<std::reference_wrapper<const St7789v::IImageConst>, 10> DIGIT_IMAGES = {
-            std::cref(sLcdDigit0), std::cref(sLcdDigit1), std::cref(sLcdDigit2),
-            std::cref(sLcdDigit3), std::cref(sLcdDigit4), std::cref(sLcdDigit5),
-            std::cref(sLcdDigit6), std::cref(sLcdDigit7), std::cref(sLcdDigit8),
-            std::cref(sLcdDigit9)};
+            std::cref(sNixie0), std::cref(sNixie1), std::cref(sNixie2),
+            std::cref(sNixie3), std::cref(sNixie4), std::cref(sNixie5),
+            std::cref(sNixie6), std::cref(sNixie7), std::cref(sNixie8),
+            std::cref(sNixie9)};
     };
 
 }

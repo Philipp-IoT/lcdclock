@@ -28,19 +28,6 @@
 
 #include "qr_screen.hpp"
 
-#include "img_0.hpp"
-#include "img_1.hpp"
-#include "img_2.hpp"
-#include "img_3.hpp"
-#include "img_4.hpp"
-#include "img_5.hpp"
-#include "img_6.hpp"
-#include "img_7.hpp"
-#include "img_8.hpp"
-#include "img_9.hpp"
-#include "img_dot_bg.hpp"
-#include "img_dot_on.hpp"
-
 #include "driver/ledc.h"
 #include "driver/gpio.h"
 
@@ -340,11 +327,11 @@ namespace Application
         int second_even = timeinfo.tm_sec % 2;
         if (second_even)
         {
-            mDisplay3.WriteImage(sLcdDigitdot_on, 0, 0);
+            mDisplay3.WriteImage(sNixiedot_bg, 0, 0);
         }
         else
         {
-            mDisplay3.WriteImage(sLcdDigitdot_bg, 0, 0);
+            mDisplay3.WriteImage(sNixiedot_on, 0, 0);
         }
         //mDisplay3.WriteImage(DIGIT_IMAGES[0].get(), 0, 0);
 
