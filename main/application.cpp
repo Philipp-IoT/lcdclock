@@ -86,6 +86,12 @@ namespace
     };
 
     EspLogging sLogging{};
+
+    void WriteZlibImage(Display& display, const ZlibImage::Source& source)
+    {
+        ZlibImage image{source};
+        display.WriteImage(image, 0, 0);
+    }
 }
 
 namespace Application
@@ -316,26 +322,26 @@ namespace Application
 
         // Output current second 
         int currentSecond = timeinfo.tm_min % 10;  // Get the last digit of the minute
-        mDisplay.WriteImage(DIGIT_IMAGES[currentSecond].get(), 0, 0);
+        WriteZlibImage(mDisplay, DIGIT_IMAGES[currentSecond].get());
 
         int currentSecond2 = (timeinfo.tm_min / 10) % 10;  // Get the minute tens digit
-        mDisplay2.WriteImage(DIGIT_IMAGES[currentSecond2].get(), 0, 0);
+        WriteZlibImage(mDisplay2, DIGIT_IMAGES[currentSecond2].get());
 
         int second_even = timeinfo.tm_sec % 2;
         if (second_even)
         {
-            mDisplay3.WriteImage(sNixiedot_bg, 0, 0);
+            WriteZlibImage(mDisplay3, sNixiedot_bg);
         }
         else
         {
-            mDisplay3.WriteImage(sNixiedot_on, 0, 0);
+            WriteZlibImage(mDisplay3, sNixiedot_on);
         }
 
         int currentMinute = timeinfo.tm_hour % 10;  // Get the last digit of the hour
-        mDisplay4.WriteImage(DIGIT_IMAGES[currentMinute].get(), 0, 0);
+        WriteZlibImage(mDisplay4, DIGIT_IMAGES[currentMinute].get());
 
         int currentMinute2 = (timeinfo.tm_hour / 10) % 10;  // Get the hour tens digit
-        mDisplay5.WriteImage(DIGIT_IMAGES[currentMinute2].get(), 0, 0);
+        WriteZlibImage(mDisplay5, DIGIT_IMAGES[currentMinute2].get());
 
         return nextState;
     }
