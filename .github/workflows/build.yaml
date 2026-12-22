@@ -6,6 +6,11 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing release version to attach firmware to, for example 1.0.0
+        required: true
 
 jobs:
   build:
@@ -63,26 +68,31 @@ jobs:
         run: |
           OUTPUT=$(npx semantic-release 2>&1) || { echo "$OUTPUT"; exit 1; }
           echo "$OUTPUT"
-          VERSION=$(echo "$OUTPUT" | grep -oP 'The next release version is \K[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          VERSION=$(echo "$OUTPUT" | grep -oP 'Published GitHub release: .*/tag/v\K[0-9]+\.[0-9]+\.[0-9]+' | head -1)
           if [ -n "$VERSION" ]; then
             echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           fi
-      - name: Set firmware version
-        if: steps.release.outputs.version != ''
+      - name: Check out the release tag
+        if: steps.release.outputs.version != '' || github.event_name == 'workflow_dispatch'
         env:
-          FIRMWARE_VERSION: ${{ steps.release.outputs.version }}
-        run: printf '%s\n' "$FIRMWARE_VERSION" > version.txt
+          FIRMWARE_VERSION: ${{ steps.release.outputs.version || inputs.version }}
+        run: |
+          python -c 'import os, re; version = os.environ["FIRMWARE_VERSION"]; assert re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version), f"Invalid semantic version: {version}"'
+          git fetch origin "refs/tags/v$FIRMWARE_VERSION:refs/tags/v$FIRMWARE_VERSION"
+          git checkout --detach "v$FIRMWARE_VERSION"
+          git submodule update --init --recursive
+          printf '%s\n' "$FIRMWARE_VERSION" > version.txt
       - name: Set Target for release
-        if: steps.release.outputs.version != ''
+        if: steps.release.outputs.version != '' || github.event_name == 'workflow_dispatch'
         run: idf.py set-target esp32c6
       - name: Build release firmware
-        if: steps.release.outputs.version != ''
+        if: steps.release.outputs.version != '' || github.event_name == 'workflow_dispatch'
         run: idf.py build
       - name: Attach firmware to release
-        if: steps.release.outputs.version != ''
+        if: steps.release.outputs.version != '' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.release.outputs.version }}
+          tag_name: v${{ steps.release.outputs.version || inputs.version }}
           files: build/lcdclock.bin
       - name: Restore workspace ownership
         if: always()
