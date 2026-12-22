@@ -10,7 +10,7 @@ on:
 jobs:
   build:
     name: Build firmware
-    runs-on: bolte-runner
+    runs-on: lcdclock
     container:
       image: localhost:5000/buildenv-esp:1.3.0
     steps:
