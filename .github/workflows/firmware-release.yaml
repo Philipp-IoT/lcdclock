@@ -1,0 +1,50 @@
+name: Release firmware
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  firmware:
+    name: Build and attach release firmware
+    runs-on: lcdclock
+    container:
+      image: localhost:5000/buildenv-esp:1.3.2
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          submodules: recursive
+      - name: Trust the checked-out repository
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Set up Pipenv with Python 3.11
+        run: pipenv --python 3.11
+      - name: Install Python dependencies in Pipenv
+        run: pipenv install --dev
+      - name: Prepare ESP-IDF
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          echo "PATH=$PATH" >> $GITHUB_ENV
+          echo "IDF_PATH=$IDF_PATH" >> $GITHUB_ENV
+          echo "IDF_PYTHON_ENV_PATH=$IDF_PYTHON_ENV_PATH" >> $GITHUB_ENV
+          echo "ESP_IDF_VERSION=$ESP_IDF_VERSION" >> $GITHUB_ENV
+          echo "ESP_ROM_ELF_DIR=$ESP_ROM_ELF_DIR" >> $GITHUB_ENV
+          echo "OPENOCD_SCRIPTS=$OPENOCD_SCRIPTS" >> $GITHUB_ENV
+      - name: Set firmware version
+        run: printf '%s\n' "${GITHUB_REF_NAME#v}" > version.txt
+      - name: Set Target
+        run: idf.py set-target esp32c6
+      - name: Build release firmware
+        run: idf.py build
+      - name: Attach firmware to the existing release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          files: build/lcdclock.bin
+      - name: Restore workspace ownership
+        if: always()
+        run: chown -R --reference="$GITHUB_WORKSPACE/.." "$GITHUB_WORKSPACE"
