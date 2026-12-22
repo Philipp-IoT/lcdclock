@@ -47,7 +47,7 @@ void Display::WriteImage(const IImageConst& image, uint32_t xOffset, uint32_t yO
 
     if (isValid)
     {
-        mLogging.Log(ILogging::Level::Info, TAG, "Writing image to display");
+        mLogging.Log(ILogging::Level::Debug, TAG, "Writing image to display");
         // Calculate absolute x and y offsets
         uint8_t x0High = (xOffset + mConfig.GetOffsetX()) >> 8;
         uint8_t x0Low = (xOffset + mConfig.GetOffsetX()) & 0xFF;

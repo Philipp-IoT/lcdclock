@@ -16,6 +16,7 @@
 #include "st7789/ImageStatic.hpp"
 #include "st7789/SpiBus.hpp"
 #include "st7789/SpiTransport.hpp"
+#include "st7789/ZlibImage.hpp"
 #include "st7789/displays/Display1_14A.hpp"
 
 #include "wifi_provisioning.hpp"
@@ -120,7 +121,7 @@ namespace Application
 
         wifi::provisioning::Manager& mProvisioningManager{wifi::provisioning::Manager::GetInstance()};  ///< Reference to the Wi-Fi provisioning manager
 
-        const std::array<std::reference_wrapper<const St7789v::IImageConst>, 10> DIGIT_IMAGES = {
+        const std::array<std::reference_wrapper<const St7789v::Esp32::ZlibImage::Source>, 10> DIGIT_IMAGES = {
             std::cref(sNixie0), std::cref(sNixie1), std::cref(sNixie2),
             std::cref(sNixie3), std::cref(sNixie4), std::cref(sNixie5),
             std::cref(sNixie6), std::cref(sNixie7), std::cref(sNixie8),

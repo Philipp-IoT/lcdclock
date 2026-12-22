@@ -21,6 +21,7 @@
     },
     "runArgs": [
         "--privileged",
+        "--group-add=keep-groups",
         "--device=/dev/usb"
     ],
     "postCreateCommand": "bash -c 'source $IDF_PATH/export.sh'"
