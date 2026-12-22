@@ -1,0 +1,3 @@
+[submodule "external_components/QR-Code-generator"]
+	path = external_components/QR-Code-generator
+	url = https://github.com/nayuki/QR-Code-generator.git

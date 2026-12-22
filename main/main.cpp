@@ -9,11 +9,6 @@
 #include "esp_log.h"
 
 #include "NeoPixel.hpp"
-#include "st7789/Transport.hpp"
-#include "st7789/displays/Display1_14A.hpp"
-#include "st7789/Display.hpp"
-
-static const char *TAG = "example";
 
 #include <array>
 #include <algorithm>
@@ -36,14 +31,18 @@ static const char *TAG = "example";
 
 #include "wifi_provisioning.hpp"
 
+#include "qr_screen.hpp"
+
+#include "application.hpp"
+
 using namespace components::StatusLed;
 using namespace St7789v;
 using namespace St7789v::Esp32;
+using namespace QrScreen;
+using namespace Application;
 
 extern "C" void app_main(void)
 {
-    //static StatusLed sStatusLed {8};
-
     class EspLogging : public ILogging
     {
     public:
@@ -90,60 +89,11 @@ extern "C" void app_main(void)
 
     std::unique_ptr<NeoPixel> sStatusLed = std::make_unique<NeoPixel>(GPIO_NUM_8);
 
-    static constexpr auto sDisplayConfig = Dispay1_14A::DisplayConfig{};
-
-    static EspLogging sLogging{};
-
-    static SpiTransport sTransport{{.mosi = GPIO_NUM_4,
-                                    .sclk = GPIO_NUM_5,
-                                    .cs = GPIO_NUM_1,
-                                    .dc = GPIO_NUM_2,
-                                    .reset = GPIO_NUM_3,
-                                    .backlight = GPIO_NUM_0}};
-
-    static Display sDisplay{sTransport, sDisplayConfig, sLogging};
-
-    sTransport.Init();
-    sDisplay.Init();
-    vTaskDelay(pdMS_TO_TICKS(100));
-
-    class TestImage : public IImage
-    {
-    public:
-        TestImage(uint32_t width, uint32_t height, std::span<const uint8_t> data)
-            : mWidth(width), mHeight(height), mData(data) {}
-
-        uint16_t GetWidth() const override { return mWidth; }
-        uint16_t GetHeight() const override { return mHeight; }
-        std::span<const uint8_t> GetData() const override { return mData; }
-        private:
-        const uint32_t mWidth;
-        const uint32_t mHeight;
-        std::span<const uint8_t> mData;
-    };
-    TestImage image(image_width, image_height, image_data);
-    sDisplay.WriteImage(sLcdDigit0, 0, 0);
-
-    std::array<std::reference_wrapper<const IImage>, 10> imageList = {
-        std::cref(sLcdDigit0), std::cref(sLcdDigit1), std::cref(sLcdDigit2),
-        std::cref(sLcdDigit3), std::cref(sLcdDigit4), std::cref(sLcdDigit5),
-        std::cref(sLcdDigit6), std::cref(sLcdDigit7), std::cref(sLcdDigit8),
-        std::cref(sLcdDigit9)};
-
-    //wifi_start_provisioning_task();
-    auto& wifiManager = wifi::provisioning::Manager::GetInstance();
-    wifiManager.StartTask();
-
-    //wifi_provisioning_init();
+    // Start the application task
+    Application::Application::GetInstance().StartTask();
 
     while(1)
     {
-
-        for (const auto& image : imageList)
-        {
-            sDisplay.WriteImage(image, 0, 0);
-            vTaskDelay(pdMS_TO_TICKS(1000));
-        }
-
+        vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }

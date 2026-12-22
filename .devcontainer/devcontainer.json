@@ -1,9 +1,6 @@
 {
     "name": "LCD-Clock Buildenv-ESP",
     "image": "localhost/buildenv-esp:latest",
-    "mounts": [
-        "source=extensionCache,target=/root/.vscode-server/extensions,type=volume"
-    ],
     "workspaceMount": "source=${localWorkspaceFolder},target=/root/lcdclock,type=bind",
     /* the path of workspace folder, which means that this folder will be opened after container is running
     */
@@ -16,14 +13,15 @@
                 "espressif.esp-idf-extension"
             ],
             "settings": {
-                "terminal.integrated.shell.linux": "zsh",
-                "idf.espIdfPath": "${env:IDF_PATH}",
-                "idf.toolsPath": "/root/.espressif/tools"
+                // "idf.espIdfPath": "${env:IDF_PATH}",
+                // "idf.toolsPath": "${env:IDF_TOOLS_PATH}",
+                "idf.pythonInstallPath": "${env:$IDF_PYTHON_ENV_PATH}/bin/python"
             }
         }
     },
     "runArgs": [
         "--privileged",
         "--device=/dev/usb"
-    ]
+    ],
+    "postCreateCommand": "bash -c 'source $IDF_PATH/export.sh'"
 }

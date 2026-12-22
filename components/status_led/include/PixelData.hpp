@@ -9,6 +9,7 @@ namespace components::StatusLed {
     public:
         constexpr PixelData(uint8_t green, uint8_t blue, uint8_t red): mGreen(green), mBlue(blue), mRed(red) {}
         constexpr PixelData() : mGreen(0), mBlue(0), mRed(0) {};
+        constexpr PixelData(const PixelData&) = default;
         constexpr PixelData& operator=(const PixelData& other) {
             return *this;
         }

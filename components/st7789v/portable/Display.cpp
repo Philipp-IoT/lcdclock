@@ -22,7 +22,7 @@ void Display::Init()
     }
 }
 
-void Display::WriteImage(const IImage& image, uint32_t xOffset, uint32_t yOffset)
+void Display::WriteImage(const IImageConst& image, uint32_t xOffset, uint32_t yOffset)
 {
     bool isValid = true;
 

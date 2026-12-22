@@ -11,6 +11,7 @@
 #include <freertos/semphr.h>
 #include <freertos/task.h>
 #include "provisioning_state.hpp"
+#include <string>
 
 namespace wifi::provisioning
 {
@@ -40,7 +41,7 @@ namespace wifi::provisioning
         }
 
         /// Start provisioning task
-        void StartTask();
+        void StartTask(bool resetProvisioning);
 
         /**
          * @brief Get the current provisioning state.
@@ -48,6 +49,11 @@ namespace wifi::provisioning
          * @return Current provisioning state.
          */
         ProvisioningState GetState() const;
+
+        std::string GetQrCodeString() const
+        {
+            return mQrCodeString;
+        }
 
     private:
         static inline constexpr char PROV_QR_VERSION[] = "v1";
@@ -96,5 +102,9 @@ namespace wifi::provisioning
 
         // The mutex protects data that is shared between the internal task and the outside world
         SemaphoreHandle_t mStateMutex = xSemaphoreCreateMutex();
+
+        bool mResetProvisioning = false;
+
+        std::string mQrCodeString = "";
     };
 }
