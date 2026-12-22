@@ -1,3 +1,10 @@
+## [1.0.1](https://github.com/Philipp-IoT/lcdclock/compare/v1.0.0...v1.0.1) (2026-12-22)
+
+### Bug Fixes
+
+* Build and upload published release ([3d3ebe7](https://github.com/Philipp-IoT/lcdclock/commit/3d3ebe7053d81ea0d288470bc0ebdee67326a20c))
+* Seperate release ([c9dde6f](https://github.com/Philipp-IoT/lcdclock/commit/c9dde6fa0e63761fcdac90fdaf7323066057f7eb))
+
 # 1.0.0 (2026-12-22)
 
 ### Bug Fixes
