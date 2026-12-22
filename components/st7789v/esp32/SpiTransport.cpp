@@ -112,13 +112,6 @@ namespace St7789v::Esp32
         esp_err_t ret = ESP_OK;
         spi_transaction_t spiTransaction{};
 
-        // Check if data length is only 1 byte
-        // if (data.GetData().size() != 1)
-        // {
-        //     ESP_LOGE(TAG, "Currently only read with 1 byte is supported!");
-        //     return;
-        // }
-
         SetSpiConfigType(SpiConfigType::Read);
 
         spi_device_acquire_bus(mSpiHandle, portMAX_DELAY);
