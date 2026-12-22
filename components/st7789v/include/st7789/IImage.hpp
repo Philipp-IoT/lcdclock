@@ -1,15 +1,14 @@
 /**
  * @file
- * @date 2025-04-20
+ * @date 2025-05-25
  * @author Philipp Bolte (philipp@bolte.engineer)
  *
- * @brief Interface for images to be displayed on the ST7789V
+ * @brief Interface for editable images to be displayed on the ST7789V
  */
 
 #pragma once
 
-#include <cstdint>
-#include <span>
+#include "IImageConst.hpp"
 
 namespace St7789v
 {
@@ -19,31 +18,19 @@ namespace St7789v
      * 
      * It can be only a part of the display area.
      */
-    class IImage
+    class IImage : public IImageConst
     {
     public:
         virtual ~IImage() = default;
 
         /**
-         * @brief Get the width of the image section
+         * @brief Set a pixel in the image section
          *
-         * @return The width of the image section to be displayed
+         * @param x X coordinate of the pixel to be set
+         * @param y Y coordinate of the pixel to be set
+         * @param pixelData Pixel data to be set (16-bit RGB565 format)
          */
-        virtual uint16_t GetWidth() const = 0;
-
-        /**
-         * @brief Get the height of the image section
-         *
-         * @return The height of the image section to be displayed
-         */
-        virtual uint16_t GetHeight() const = 0;
-
-        /**
-         * @brief Get the data of the image section
-         *
-         * @return The data of the image section
-         */
-        virtual std::span<const uint8_t> GetData() const = 0;
+        virtual void SetPixel(uint16_t x, uint16_t y, uint16_t pixelData) = 0;
     };
 
 }  // namespace St7798v

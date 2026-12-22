@@ -20,15 +20,17 @@
 #include <esp_event.h>
 #include <nvs_flash.h>
 
-#include <wifi_provisioning/manager.h>
-#include <wifi_provisioning/scheme_ble.h>
+#include <network_provisioning/manager.h>
+#include <network_provisioning/scheme_ble.h>
 
 #include "qrcode.h"
 
 #include "wifi_provisioning.hpp"
 
+#include "provisioning_events.hpp"
+
 namespace {
-    const char *TAG = "app";
+    const char *TAG = "prov";
 }
 
 namespace wifi::provisioning
@@ -41,19 +43,23 @@ namespace wifi::provisioning
             mState = state;
             xSemaphoreGive(mStateMutex);
         }
+        ProvisoningEventDispatcher::OnProvisioningEvent(state);
     }
 
     ProvisioningState Manager::GetState() const
     {
-        if (xSemaphoreTake(mStateMutex, portMAX_DELAY) != pdTRUE)
+        auto state = ProvisioningState::ERROR;
+        if (xSemaphoreTake(mStateMutex, portMAX_DELAY) == pdTRUE)
         {
-            return ProvisioningState::ERROR;
+            state = mState;
+            xSemaphoreGive(mStateMutex);
         }
-        return mState;
+        return state;
     }
 
-    void Manager::StartTask()
+    void Manager::StartTask(bool resetProvisioning)
     {
+        mResetProvisioning = resetProvisioning;
         xTaskCreate(TaskFunctionWrapper, "wifi_prov_task", 4096, NULL, 5, &mTaskHandle);
         configASSERT(mTaskHandle != NULL);
     }
@@ -61,7 +67,6 @@ namespace wifi::provisioning
     void Manager::TaskFunctionWrapper(void* pvParameters)
     {
         Manager::GetInstance().TaskFunction();
-        vTaskDelete(NULL);
     }
 
     void Manager::EventHandlerWrapper(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data)
@@ -83,7 +88,7 @@ namespace wifi::provisioning
         while (1)
         {
             vTaskDelay(pdMS_TO_TICKS(1000));
-            ESP_LOGI(TAG, "Wi-Fi provisioning task running as class");
+            ESP_LOGV(TAG, "Wi-Fi provisioning task running as class");
         }
     }
 
@@ -108,7 +113,7 @@ namespace wifi::provisioning
         ESP_ERROR_CHECK(esp_event_loop_create_default());
 
         /* Register our event handler for Wi-Fi, IP and Provisioning related events */
-        ESP_ERROR_CHECK(esp_event_handler_register(WIFI_PROV_EVENT, ESP_EVENT_ANY_ID, &EventHandlerWrapper, this));
+        ESP_ERROR_CHECK(esp_event_handler_register(NETWORK_PROV_EVENT, ESP_EVENT_ANY_ID, &EventHandlerWrapper, this));
         ESP_ERROR_CHECK(esp_event_handler_register(PROTOCOMM_TRANSPORT_BLE_EVENT, ESP_EVENT_ANY_ID, &EventHandlerWrapper, this));
         ESP_ERROR_CHECK(esp_event_handler_register(PROTOCOMM_SECURITY_SESSION_EVENT, ESP_EVENT_ANY_ID, &EventHandlerWrapper, this));
         ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &EventHandlerWrapper, this));
@@ -119,37 +124,31 @@ namespace wifi::provisioning
         ESP_ERROR_CHECK(esp_wifi_init(&cfg));
 
         /* Configuration for the provisioning manager */
-        wifi_prov_mgr_config_t config = {
-            /* What is the Provisioning Scheme that we want ?
-             * wifi_prov_scheme_softap or wifi_prov_scheme_ble */
-            .scheme = wifi_prov_scheme_ble,
-
-            /* Any default scheme specific event handler that you would
-             * like to choose. Since our example application requires
-             * neither BT nor BLE, we can choose to release the associated
-             * memory once provisioning is complete, or not needed
-             * (in case when device is already provisioned). Choosing
-             * appropriate scheme specific event handler allows the manager
-             * to take care of this automatically. This can be set to
-             * WIFI_PROV_EVENT_HANDLER_NONE when using wifi_prov_scheme_softap*/
-            .scheme_event_handler = WIFI_PROV_SCHEME_BLE_EVENT_HANDLER_FREE_BTDM};
+        network_prov_mgr_config_t config = {};
+        config.scheme = network_prov_scheme_ble;
+        config.scheme_event_handler = NETWORK_PROV_SCHEME_BLE_EVENT_HANDLER_FREE_BTDM;
 
         /* Initialize provisioning manager with the
          * configuration parameters set above */
-        ESP_ERROR_CHECK(wifi_prov_mgr_init(config));
+        ESP_ERROR_CHECK(network_prov_mgr_init(config));
 
         bool provisioned = false;
-#ifdef CONFIG_EXAMPLE_RESET_PROVISIONED
-        wifi_prov_mgr_reset_provisioning();
-#else
-        /* Let's find out if the device is provisioned */
-        ESP_ERROR_CHECK(wifi_prov_mgr_is_provisioned(&provisioned));
 
-#endif
+        if (mResetProvisioning)
+        {
+            network_prov_mgr_reset_wifi_provisioning();
+        }
+        else
+        {
+            /* Let's find out if the device is provisioned */
+            ESP_ERROR_CHECK(network_prov_mgr_is_wifi_provisioned(&provisioned));
+        }
         /* If device is not yet provisioned start provisioning service */
         if (!provisioned)
         {
             ESP_LOGI(TAG, "Starting provisioning");
+
+            SetState(ProvisioningState::WAITING_FOR_PROVISIONING);
 
             /* What is the Device Service Name that we want
              * This translates to :
@@ -157,18 +156,17 @@ namespace wifi::provisioning
              *     - device name when scheme is wifi_prov_scheme_ble
              */
             char service_name[12];
-            //get_device_service_name(service_name, sizeof(service_name));
             GetDeviceServiceName(service_name, sizeof(service_name));
 
             /* What is the security level that we want (0, 1, 2):
-             *      - WIFI_PROV_SECURITY_0 is simply plain text communication.
-             *      - WIFI_PROV_SECURITY_1 is secure communication which consists of secure handshake
+             *      - NETWORK_PROV_SECURITY_0 is simply plain text communication.
+             *      - NETWORK_PROV_SECURITY_1 is secure communication which consists of secure handshake
              *          using X25519 key exchange and proof of possession (pop) and AES-CTR
              *          for encryption/decryption of messages.
-             *      - WIFI_PROV_SECURITY_2 SRP6a based authentication and key exchange
+             *      - NETWORK_PROV_SECURITY_2 SRP6a based authentication and key exchange
              *        + AES-GCM encryption/decryption of messages
              */
-            wifi_prov_security_t security = WIFI_PROV_SECURITY_1;
+            network_prov_security_t security = NETWORK_PROV_SECURITY_1;
 
             /* Do we want a proof-of-possession (ignored if Security 0 is selected):
              *      - this should be a string with length > 0
@@ -179,7 +177,7 @@ namespace wifi::provisioning
             /* This is the structure for passing security parameters
              * for the protocomm security 1.
              */
-            wifi_prov_security1_params_t* sec_params = pop;
+            network_prov_security1_params_t* sec_params = pop;
 
             const char* username = NULL;
 
@@ -224,31 +222,27 @@ namespace wifi::provisioning
             /* If your build fails with linker errors at this point, then you may have
              * forgotten to enable the BT stack or BTDM BLE settings in the SDK (e.g. see
              * the sdkconfig.defaults in the example project) */
-            wifi_prov_scheme_ble_set_service_uuid(custom_service_uuid);
+            network_prov_scheme_ble_set_service_uuid(custom_service_uuid);
 
             /* Do not stop and de-init provisioning even after success,
              * so that we can restart it later. */
 #ifdef CONFIG_EXAMPLE_REPROVISIONING
-            wifi_prov_mgr_disable_auto_stop(1000);
+            network_prov_mgr_disable_auto_stop(1000);
 #endif
             /* Start provisioning service */
-            ESP_ERROR_CHECK(wifi_prov_mgr_start_provisioning(security, (const void*)sec_params, service_name, service_key));
+            ESP_ERROR_CHECK(network_prov_mgr_start_provisioning(security, (const void*)sec_params, service_name, service_key));
 
-            /* Uncomment the following to wait for the provisioning to finish and then release
-             * the resources of the manager. Since in this case de-initialization is triggered
-             * by the default event loop handler, we don't need to call the following */
-            // wifi_prov_mgr_wait();
-            // wifi_prov_mgr_deinit();
             /* Print QR code for provisioning */
             PrintQrCode(service_name, username, pop, PROV_TRANSPORT_BLE);
         }
         else
         {
             ESP_LOGI(TAG, "Already provisioned, starting Wi-Fi STA");
+            SetState(ProvisioningState::WAIT_FOR_CONNECTION);
 
             /* We don't need the manager as device is already provisioned,
              * so let's release it's resources */
-            wifi_prov_mgr_deinit();
+            network_prov_mgr_deinit();
 
             ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &EventHandlerWrapper, this));
             /* Start Wi-Fi station */
@@ -300,18 +294,21 @@ namespace wifi::provisioning
         esp_qrcode_generate(&cfg, payload);
 #endif /* CONFIG_APP_WIFI_PROV_SHOW_QR */
         ESP_LOGI(TAG, "If QR code is not visible, copy paste the below URL in a browser.\n%s?data=%s", QRCODE_BASE_URL, payload);
+
+        mQrCodeString = std::string{payload};
+
     }
 
     void Manager::EventHandler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data)
     {
-        if (event_base == WIFI_PROV_EVENT)
+        if (event_base == NETWORK_PROV_EVENT)
         {
             switch (event_id)
             {
-            case WIFI_PROV_START:
+            case NETWORK_PROV_START:
                 ESP_LOGI(TAG, "Provisioning started");
                 break;
-            case WIFI_PROV_CRED_RECV:
+            case NETWORK_PROV_WIFI_CRED_RECV:
             {
                 wifi_sta_config_t* wifi_sta_cfg = (wifi_sta_config_t*)event_data;
                 ESP_LOGI(TAG,
@@ -321,13 +318,13 @@ namespace wifi::provisioning
                          (const char*)wifi_sta_cfg->password);
                 break;
             }
-            case WIFI_PROV_CRED_FAIL:
+            case NETWORK_PROV_WIFI_CRED_FAIL:
             {
-                wifi_prov_sta_fail_reason_t* reason = (wifi_prov_sta_fail_reason_t*)event_data;
+                network_prov_wifi_sta_fail_reason_t* reason = (network_prov_wifi_sta_fail_reason_t*)event_data;
                 ESP_LOGE(TAG,
                          "Provisioning failed!\n\tReason : %s"
                          "\n\tPlease reset to factory and retry provisioning",
-                         (*reason == WIFI_PROV_STA_AUTH_ERROR) ? "Wi-Fi station authentication failed" : "Wi-Fi access-point not found");
+                         (*reason == NETWORK_PROV_WIFI_STA_AUTH_ERROR) ? "Wi-Fi station authentication failed" : "Wi-Fi access-point not found");
                 /* Reset the state machine on provisioning failure.
                  * This is enabled by the CONFIG_EXAMPLE_RESET_PROV_MGR_ON_FAILURE configuration.
                  * It allows the provisioning manager to retry the provisioning process
@@ -335,15 +332,15 @@ namespace wifi::provisioning
                  * the maximum number of retries, the provisioning manager will reset the state machine
                  * and the provisioning process will be terminated.
                  */
-                wifi_prov_mgr_reset_sm_state_on_failure();
+                network_prov_mgr_reset_wifi_sm_state_on_failure();
                 break;
             }
-            case WIFI_PROV_CRED_SUCCESS:
+            case NETWORK_PROV_WIFI_CRED_SUCCESS:
                 ESP_LOGI(TAG, "Provisioning successful");
                 break;
-            case WIFI_PROV_END:
+            case NETWORK_PROV_END:
                 /* De-initialize manager once provisioning is finished */
-                wifi_prov_mgr_deinit();
+                network_prov_mgr_deinit();
                 break;
             default:
                 break;
@@ -358,6 +355,11 @@ namespace wifi::provisioning
                 break;
             case WIFI_EVENT_STA_DISCONNECTED:
                 ESP_LOGI(TAG, "Disconnected. Connecting to the AP again...");
+                if(arg != nullptr)
+                {
+                    Manager* instance = static_cast<Manager*>(arg);
+                    instance->SetState(ProvisioningState::WAIT_FOR_CONNECTION);
+                }
                 esp_wifi_connect();
                 break;
             default:
@@ -368,8 +370,11 @@ namespace wifi::provisioning
         {
             ip_event_got_ip_t* event = (ip_event_got_ip_t*)event_data;
             ESP_LOGI(TAG, "Connected with IP Address:" IPSTR, IP2STR(&event->ip_info.ip));
-            /* Signal main application to continue execution */
-            // xEventGroupSetBits(wifi_event_group, WIFI_CONNECTED_EVENT);
+            if(arg != nullptr)
+            {
+                Manager* instance = static_cast<Manager*>(arg);
+                instance->SetState(ProvisioningState::CONNECTED);
+            }
         }
         else if (event_base == PROTOCOMM_TRANSPORT_BLE_EVENT)
         {
