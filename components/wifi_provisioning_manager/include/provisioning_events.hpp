@@ -29,9 +29,4 @@ namespace wifi::provisioning
          */
         static void OnProvisioningEvent(ProvisioningState newState);
     };
-
-    static ProvisioningState GetProvisioningStateFromEvent(int32_t eventId)
-    {
-        return static_cast<ProvisioningState>(eventId);
-    }
 }

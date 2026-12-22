@@ -124,20 +124,9 @@ namespace wifi::provisioning
         ESP_ERROR_CHECK(esp_wifi_init(&cfg));
 
         /* Configuration for the provisioning manager */
-        network_prov_mgr_config_t config = {
-            /* What is the Provisioning Scheme that we want ?
-             * network_prov_scheme_softap or network_prov_scheme_ble */
-            .scheme = network_prov_scheme_ble,
-
-            /* Any default scheme specific event handler that you would
-             * like to choose. Since our example application requires
-             * neither BT nor BLE, we can choose to release the associated
-             * memory once provisioning is complete, or not needed
-             * (in case when device is already provisioned). Choosing
-             * appropriate scheme specific event handler allows the manager
-             * to take care of this automatically. This can be set to
-             * NETWORK_PROV_EVENT_HANDLER_NONE when using network_prov_scheme_softap*/
-            .scheme_event_handler = NETWORK_PROV_SCHEME_BLE_EVENT_HANDLER_FREE_BTDM};
+        network_prov_mgr_config_t config = {};
+        config.scheme = network_prov_scheme_ble;
+        config.scheme_event_handler = NETWORK_PROV_SCHEME_BLE_EVENT_HANDLER_FREE_BTDM;
 
         /* Initialize provisioning manager with the
          * configuration parameters set above */

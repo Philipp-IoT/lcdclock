@@ -66,20 +66,18 @@ namespace components::StatusLed
             }};
 
         /// The transmit configuration for the RMT peripheral
-        static inline constexpr rmt_transmit_config_t mTxConfig = {
-            .loop_count = 0,
-        };
+        static inline constexpr rmt_transmit_config_t mTxConfig = {};
 
         /// The transmit channel configuration for the RMT peripheral
-        const rmt_tx_channel_config_t mTxChannelConfig = {
-            .gpio_num = GPIO_NUM_8,
-            .clk_src = RMT_CLK_SRC_DEFAULT,  // select source clock
-            .resolution_hz = RESOLUTION,     // set signal resolution,
-            .mem_block_symbols =
-                64,                 // increase the block size can make the LED less flickering
-            .trans_queue_depth = 4  // set the number of transactions that can be
-                                    // pending in the background
-        };
+        const rmt_tx_channel_config_t mTxChannelConfig = [] {
+            rmt_tx_channel_config_t config{};
+            config.gpio_num = GPIO_NUM_8;
+            config.clk_src = RMT_CLK_SRC_DEFAULT;
+            config.resolution_hz = RESOLUTION;
+            config.mem_block_symbols = 64;
+            config.trans_queue_depth = 4;
+            return config;
+        }();
 
         /// Callback function that is called from the ESP-IDF RMT driver to encode the data
         size_t EncoderCallback(const void* data, size_t data_size, size_t symbols_written, size_t symbols_free, rmt_symbol_word_t* symbols, bool* done, void* arg);

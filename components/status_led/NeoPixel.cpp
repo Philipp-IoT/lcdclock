@@ -18,7 +18,8 @@ namespace components::StatusLed
                             {
                                 return static_cast<NeoPixel*>(arg)->EncoderCallback(
                                     data, data_size, symbols_written, symbols_free, symbols, done, arg);
-                            }})
+                            },
+                            .arg = this})
     {
         ESP_ERROR_CHECK(rmt_new_tx_channel(&mTxChannelConfig, &mLedChannel));
 

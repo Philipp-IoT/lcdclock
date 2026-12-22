@@ -1,5 +1,8 @@
 #include "st7789/SpiBus.hpp"
 
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
 namespace St7789v::Esp32
 {
 
