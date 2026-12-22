@@ -14,12 +14,16 @@ namespace components::StatusLed
 
     NeoPixel::NeoPixel(uint8_t gpioPin)
         : mGpioPin(8),
-          mSimplEncoderCfg({.callback = [](const void* data, size_t data_size, size_t symbols_written, size_t symbols_free, rmt_symbol_word_t* symbols, bool* done, void* arg) -> size_t
-                            {
-                                return static_cast<NeoPixel*>(arg)->EncoderCallback(
-                                    data, data_size, symbols_written, symbols_free, symbols, done, arg);
-                            },
-                            .arg = this})
+          mSimplEncoderCfg([this] {
+              rmt_simple_encoder_config_t config{};
+              config.callback = [](const void* data, size_t data_size, size_t symbols_written, size_t symbols_free, rmt_symbol_word_t* symbols, bool* done, void* arg) -> size_t
+              {
+                  return static_cast<NeoPixel*>(arg)->EncoderCallback(
+                      data, data_size, symbols_written, symbols_free, symbols, done, arg);
+              };
+              config.arg = this;
+              return config;
+          }())
     {
         ESP_ERROR_CHECK(rmt_new_tx_channel(&mTxChannelConfig, &mLedChannel));
 
