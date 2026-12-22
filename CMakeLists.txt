@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(led_strip)
+project(lcdclock)
 
 # Prepare Pipenv once instead of letting parallel image generators race to
 # create and populate the same virtual environment.
