@@ -1,0 +1,13 @@
+# 1.0.0 (2026-12-22)
+
+### Bug Fixes
+
+* Migrate to IDF 6 ([22da2d8](https://github.com/Philipp-IoT/lcdclock/commit/22da2d85431b32dd5e704fa767ce22c31fcb2bdf))
+* Remove generated sdkconfig from repo and extracted all necessary changes to defaults file ([e5f4b63](https://github.com/Philipp-IoT/lcdclock/commit/e5f4b6378ff3934cf58a3baf62c60ad8e0727190))
+* Resolve partial initialization ([0a1325d](https://github.com/Philipp-IoT/lcdclock/commit/0a1325df047ad9a48d93621632ebb456dea1112c))
+
+### Features
+
+* Add sem ver ([a1887cd](https://github.com/Philipp-IoT/lcdclock/commit/a1887cde6ee1fc60e7dc830c7ae0b13b6298f3a8))
+* Attach binary to release ([4bba014](https://github.com/Philipp-IoT/lcdclock/commit/4bba014917e2275343a851467d978fe05a84343b))
+* Compress images using zlib ([5ca54b5](https://github.com/Philipp-IoT/lcdclock/commit/5ca54b5204bf74495a9a52aa33ff6dfdb2b2f078))
