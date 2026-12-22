@@ -5,6 +5,7 @@ import numpy as np
 import argparse
 from mako.template import Template
 import os
+import zlib
 
 IMG_INPUT = "img/8.png"
 HEADER_OUTPUT = "img/image_data.hpp"
@@ -33,6 +34,7 @@ def generate_header_file(image_data, width, height, output_file):
     file_output = header_template.render(
         class_name=CLASS_NAME,
         image_data=image_data_str,
+        image_size=len(image_data),
         width=width,
         height=height
     )
@@ -57,5 +59,9 @@ if __name__ == "__main__":
     # image is rotated 90 degrees
     width, height = height, width
     rgb565_data = convert_to_rgb565(image)
-    generate_header_file(rgb565_data, width, height, HEADER_OUTPUT)
-    print(f"Header file generated: {HEADER_OUTPUT}")
+    compressed_data = zlib.compress(bytes(rgb565_data), level=9)
+    generate_header_file(compressed_data, width, height, HEADER_OUTPUT)
+    print(
+        f"Header file generated: {HEADER_OUTPUT} "
+        f"({len(rgb565_data)} bytes compressed to {len(compressed_data)} bytes)"
+    )

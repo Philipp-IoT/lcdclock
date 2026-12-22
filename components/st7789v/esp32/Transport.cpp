@@ -57,7 +57,7 @@ namespace St7789v::Esp32
 
         uint32_t dataTransmissionCount = 1 + (transmissionFrame.GetData().size()) / DMA_TX_CHUNK_SIZE;
         uint32_t totalTransmissionCount = 1 + dataTransmissionCount;
-        ESP_LOGI(TAG, "Required transmissions: %lu", totalTransmissionCount);
+        ESP_LOGD(TAG, "Required transmissions: %lu", totalTransmissionCount);
 
         // Create a vector of spi_transaction_t
         std::vector<spi_transaction_t> spiTransactions(totalTransmissionCount);
@@ -76,7 +76,7 @@ namespace St7789v::Esp32
             if (i == dataTransmissionCount - 1)
             {
                 length = transmissionFrame.GetData().size() % DMA_TX_CHUNK_SIZE;
-                ESP_LOGI(TAG, "Last transmission length: %lu", length);
+                ESP_LOGD(TAG, "Last transmission length: %lu", length);
             }
             spiTransactions[1 + i].length = length * 8;
             spiTransactions[1 + i].rxlength = 0;
