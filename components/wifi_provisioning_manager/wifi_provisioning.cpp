@@ -156,7 +156,6 @@ namespace wifi::provisioning
              *     - device name when scheme is wifi_prov_scheme_ble
              */
             char service_name[12];
-            //get_device_service_name(service_name, sizeof(service_name));
             GetDeviceServiceName(service_name, sizeof(service_name));
 
             /* What is the security level that we want (0, 1, 2):
@@ -233,11 +232,6 @@ namespace wifi::provisioning
             /* Start provisioning service */
             ESP_ERROR_CHECK(network_prov_mgr_start_provisioning(security, (const void*)sec_params, service_name, service_key));
 
-            /* Uncomment the following to wait for the provisioning to finish and then release
-             * the resources of the manager. Since in this case de-initialization is triggered
-             * by the default event loop handler, we don't need to call the following */
-            // network_prov_mgr_wait();
-            // network_prov_mgr_deinit();
             /* Print QR code for provisioning */
             PrintQrCode(service_name, username, pop, PROV_TRANSPORT_BLE);
         }
@@ -381,8 +375,6 @@ namespace wifi::provisioning
                 Manager* instance = static_cast<Manager*>(arg);
                 instance->SetState(ProvisioningState::CONNECTED);
             }
-            /* Signal main application to continue execution */
-            // xEventGroupSetBits(wifi_event_group, WIFI_CONNECTED_EVENT);
         }
         else if (event_base == PROTOCOMM_TRANSPORT_BLE_EVENT)
         {

@@ -99,12 +99,6 @@ namespace Application
                                                   .dc = GPIO_NUM_3,
                                                   .reset = GPIO_NUM_1};  ///< GPIO configuration for the display
 
-        //St7789v::Esp32::DisplayConfig mDisplay0Config{.spiHandle = nullptr, .cs = GPIO_NUM_5};  ///< Display configuration for the SPI transport
-
-        //std::array<std::reference_wrapper<St7789v::Esp32::DisplayConfig>, 1> mDisplayConfigs{mDisplay0Config};  ///< Array of display configurations
-
-        //St7789v::Esp32::SpiTransport mTransport{GPIO_CONFIG_BASE, mDisplayConfigs};  ///< SPI transport layer for the display
-
         St7789v::Esp32::SpiBus mBus{GPIO_CONFIG_BASE};  ///< SPI transport layer for the display
         
         St7789v::Esp32::SpiTransport mTransport{mBus, GPIO_NUM_5};  ///< SPI transport layer for the display
