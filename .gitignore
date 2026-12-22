@@ -2,5 +2,6 @@ build/**
 .cache/**
 Pipfile.lock
 managed_components/**
+sdkconfig
 sdkconfig.old
 dependencies.lock
