@@ -24,21 +24,21 @@
 
 namespace
 {
-    constexpr char kTag[] = "ota_client";
-    constexpr char kFirmwareUrl[] = "https://github.com/Philipp-IoT/lcdclock/releases/latest/download/lcdclock.bin";
-    constexpr char kProjectName[] = "lcdclock";
+    constexpr char TAG[] = "ota_client";
+    constexpr char FIRMWARE_URL[] = "https://github.com/Philipp-IoT/lcdclock/releases/latest/download/lcdclock.bin";
+    constexpr char PROJECT_NAME[] = "lcdclock";
 
     /// NVS namespace and keys used to suppress releases that repeatedly fail their self-test
-    constexpr char kNvsNamespace[] = "ota_client";
-    constexpr char kAttemptsKey[] = "attempts";
-    constexpr char kVersionKey[] = "failed_version";
-    constexpr uint32_t kMaxInstallAttempts = 3;
+    constexpr char NVS_NAMESPACE[] = "ota_client";
+    constexpr char ATTEMPTS_KEY[] = "attempts";
+    constexpr char VERSION_KEY[] = "failed_version";
+    constexpr uint32_t MAX_INSTALL_ATTEMPTS = 3;
 
     /// Long delays use microseconds directly instead of overflowing 32-bit RTOS tick conversions
-    constexpr int64_t kOneSecondUs = 1000000LL;
-    constexpr int64_t kOneHourUs = 3600LL * kOneSecondUs;
-    constexpr int64_t kOneDayUs = 24LL * kOneHourUs;
-    constexpr int64_t kSelfTestTimeoutUs = 600LL * kOneSecondUs;
+    constexpr int64_t ONE_SECOND_US = 1000000LL;
+    constexpr int64_t ONE_HOUR_US = 3600LL * ONE_SECOND_US;
+    constexpr int64_t ONE_DAY_US = 24LL * ONE_HOUR_US;
+    constexpr int64_t SELF_TEST_TIMEOUT_US = 600LL * ONE_SECOND_US;
 }
 
 namespace Ota
@@ -59,7 +59,7 @@ namespace Ota
         if (xTaskCreate(TaskFunctionWrapper, "ota_client", 6144, this, 2, nullptr) != pdPASS)
         {
             mTaskStarted = false;
-            ESP_LOGE(kTag, "Could not start OTA task");
+            ESP_LOGE(TAG, "Could not start OTA task");
         }
     }
 
@@ -84,7 +84,7 @@ namespace Ota
         {
             const int64_t now = esp_timer_get_time();
             // The self-test deadline runs even when Wi-Fi is never available
-            if (IsPendingVerification() && now - startedAt >= kSelfTestTimeoutUs)
+            if (IsPendingVerification() && now - startedAt >= SELF_TEST_TIMEOUT_US)
             {
                 Rollback();
             }
@@ -97,19 +97,19 @@ namespace Ota
                 {
                     if (!localBuildLogged)
                     {
-                        ESP_LOGI(kTag, "Local build %s, automatic updates are off", runningVersionText);
+                        ESP_LOGI(TAG, "Local build %s, automatic updates are off", runningVersionText);
                         localBuildLogged = true;
                     }
-                    nextCheckAt = now + kOneDayUs;
+                    nextCheckAt = now + ONE_DAY_US;
                 }
                 else if (CheckLatestRelease())
                 {
                     // Spread daily checks by up to one hour to avoid simultaneous release requests
-                    nextCheckAt = esp_timer_get_time() + kOneDayUs + (esp_random() % 3601) * kOneSecondUs;
+                    nextCheckAt = esp_timer_get_time() + ONE_DAY_US + (esp_random() % 3601) * ONE_SECOND_US;
                 }
                 else
                 {
-                    nextCheckAt = esp_timer_get_time() + kOneHourUs;
+                    nextCheckAt = esp_timer_get_time() + ONE_HOUR_US;
                 }
             }
 
@@ -127,7 +127,7 @@ namespace Ota
     bool Client::OpenLatestRelease(esp_https_ota_handle_t& handle, esp_app_desc_t& description)
     {
         esp_http_client_config_t httpConfig = {};
-        httpConfig.url = kFirmwareUrl;
+        httpConfig.url = FIRMWARE_URL;
         httpConfig.crt_bundle_attach = esp_crt_bundle_attach;
         httpConfig.timeout_ms = 15000;
         httpConfig.buffer_size = 4096;
@@ -140,14 +140,14 @@ namespace Ota
         esp_err_t error = esp_https_ota_begin(&otaConfig, &handle);
         if (error != ESP_OK)
         {
-            ESP_LOGE(kTag, "Could not open release: %s", esp_err_to_name(error));
+            ESP_LOGE(TAG, "Could not open release: %s", esp_err_to_name(error));
             return false;
         }
 
         error = esp_https_ota_get_img_desc(handle, &description);
         if (error != ESP_OK)
         {
-            ESP_LOGE(kTag, "Could not read release header: %s", esp_err_to_name(error));
+            ESP_LOGE(TAG, "Could not read release header: %s", esp_err_to_name(error));
             esp_https_ota_abort(handle);
             handle = nullptr;
             return false;
@@ -161,7 +161,7 @@ namespace Ota
         esp_app_desc_t latest = {};
         if (!OpenLatestRelease(handle, latest))
         {
-            ESP_LOGD(kTag, "Minimum free heap: %lu bytes", static_cast<unsigned long>(esp_get_minimum_free_heap_size()));
+            ESP_LOGD(TAG, "Minimum free heap: %lu bytes", static_cast<unsigned long>(esp_get_minimum_free_heap_size()));
             return false;
         }
 
@@ -173,9 +173,9 @@ namespace Ota
             return true;
         }
 
-        if (strncmp(latest.project_name, kProjectName, sizeof(latest.project_name)) != 0)
+        if (strncmp(latest.project_name, PROJECT_NAME, sizeof(latest.project_name)) != 0)
         {
-            ESP_LOGE(kTag, "Release belongs to another project: %.32s", latest.project_name);
+            ESP_LOGE(TAG, "Release belongs to another project: %.32s", latest.project_name);
             esp_https_ota_abort(handle);
             return false;
         }
@@ -184,24 +184,24 @@ namespace Ota
         Version runningVersion{};
         if (!Version::TryParse(latest.version, latestVersion))
         {
-            ESP_LOGE(kTag, "Release has an invalid version: %.32s", latest.version);
+            ESP_LOGE(TAG, "Release has an invalid version: %.32s", latest.version);
             esp_https_ota_abort(handle);
             return false;
         }
         Version::TryParse(esp_app_get_description()->version, runningVersion);
 
-        ESP_LOGI(kTag, "Running %s, latest release %s", esp_app_get_description()->version, latest.version);
+        ESP_LOGI(TAG, "Running %s, latest release %s", esp_app_get_description()->version, latest.version);
         if (!latestVersion.IsNewerThan(runningVersion))
         {
-            ESP_LOGI(kTag, "Firmware is up to date");
+            ESP_LOGI(TAG, "Firmware is up to date");
             esp_https_ota_abort(handle);
             return true;
         }
 
         const uint32_t attempts = GetInstallAttempts(latest.version);
-        if (attempts >= kMaxInstallAttempts)
+        if (attempts >= MAX_INSTALL_ATTEMPTS)
         {
-            ESP_LOGW(kTag, "Version %s failed %lu self-tests; waiting for a newer version", latest.version,
+            ESP_LOGW(TAG, "Version %s failed %lu self-tests; waiting for a newer version", latest.version,
                      static_cast<unsigned long>(attempts));
             esp_https_ota_abort(handle);
             return true;
@@ -222,7 +222,7 @@ namespace Ota
 
         if (error != ESP_OK)
         {
-            ESP_LOGE(kTag, "Download failed: %s", esp_err_to_name(error));
+            ESP_LOGE(TAG, "Download failed: %s", esp_err_to_name(error));
             esp_https_ota_abort(handle);
             return;
         }
@@ -232,11 +232,11 @@ namespace Ota
         error = esp_https_ota_finish(handle);
         if (error != ESP_OK)
         {
-            ESP_LOGE(kTag, "Image validation failed: %s", esp_err_to_name(error));
+            ESP_LOGE(TAG, "Image validation failed: %s", esp_err_to_name(error));
             return;
         }
 
-        ESP_LOGI(kTag, "Version %.32s installed, restarting", description.version);
+        ESP_LOGI(TAG, "Version %.32s installed, restarting", description.version);
         vTaskDelay(pdMS_TO_TICKS(1000));
         esp_restart();
     }
@@ -246,24 +246,24 @@ namespace Ota
         const esp_err_t error = esp_ota_mark_app_valid_cancel_rollback();
         if (error != ESP_OK)
         {
-            ESP_LOGE(kTag, "Could not confirm image: %s", esp_err_to_name(error));
+            ESP_LOGE(TAG, "Could not confirm image: %s", esp_err_to_name(error));
             return;
         }
 
         ClearInstallAttempts();
-        ESP_LOGI(kTag, "Self-test passed, image confirmed");
+        ESP_LOGI(TAG, "Self-test passed, image confirmed");
     }
 
     void Client::Rollback()
     {
-        ESP_LOGE(kTag, "Self-test timed out, rolling back");
+        ESP_LOGE(TAG, "Self-test timed out, rolling back");
         esp_ota_mark_app_invalid_rollback_and_reboot();
     }
 
     uint32_t Client::GetInstallAttempts(const char* version)
     {
         nvs_handle_t nvs = 0;
-        if (nvs_open(kNvsNamespace, NVS_READONLY, &nvs) != ESP_OK)
+        if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &nvs) != ESP_OK)
         {
             return 0;
         }
@@ -271,8 +271,8 @@ namespace Ota
         char failedVersion[32] = {};
         size_t length = sizeof(failedVersion);
         uint32_t attempts = 0;
-        const esp_err_t versionError = nvs_get_str(nvs, kVersionKey, failedVersion, &length);
-        const esp_err_t attemptsError = nvs_get_u32(nvs, kAttemptsKey, &attempts);
+        const esp_err_t versionError = nvs_get_str(nvs, VERSION_KEY, failedVersion, &length);
+        const esp_err_t attemptsError = nvs_get_u32(nvs, ATTEMPTS_KEY, &attempts);
         nvs_close(nvs);
 
         if (versionError != ESP_OK || attemptsError != ESP_OK || strncmp(failedVersion, version, sizeof(failedVersion)) != 0)
@@ -285,18 +285,18 @@ namespace Ota
     void Client::RecordInstallAttempt(const char* version)
     {
         nvs_handle_t nvs = 0;
-        esp_err_t error = nvs_open(kNvsNamespace, NVS_READWRITE, &nvs);
+        esp_err_t error = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &nvs);
         if (error != ESP_OK)
         {
-            ESP_LOGE(kTag, "Could not open update history: %s", esp_err_to_name(error));
+            ESP_LOGE(TAG, "Could not open update history: %s", esp_err_to_name(error));
             return;
         }
 
         const uint32_t attempts = GetInstallAttempts(version) + 1;
-        error = nvs_set_str(nvs, kVersionKey, version);
+        error = nvs_set_str(nvs, VERSION_KEY, version);
         if (error == ESP_OK)
         {
-            error = nvs_set_u32(nvs, kAttemptsKey, attempts);
+            error = nvs_set_u32(nvs, ATTEMPTS_KEY, attempts);
         }
         if (error == ESP_OK)
         {
@@ -306,24 +306,24 @@ namespace Ota
 
         if (error != ESP_OK)
         {
-            ESP_LOGE(kTag, "Could not save update attempt: %s", esp_err_to_name(error));
+            ESP_LOGE(TAG, "Could not save update attempt: %s", esp_err_to_name(error));
         }
     }
 
     void Client::ClearInstallAttempts()
     {
         nvs_handle_t nvs = 0;
-        esp_err_t error = nvs_open(kNvsNamespace, NVS_READWRITE, &nvs);
+        esp_err_t error = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &nvs);
         if (error == ESP_OK)
         {
-            nvs_erase_key(nvs, kVersionKey);
-            nvs_erase_key(nvs, kAttemptsKey);
+            nvs_erase_key(nvs, VERSION_KEY);
+            nvs_erase_key(nvs, ATTEMPTS_KEY);
             error = nvs_commit(nvs);
             nvs_close(nvs);
         }
         if (error != ESP_OK)
         {
-            ESP_LOGE(kTag, "Could not clear update history: %s", esp_err_to_name(error));
+            ESP_LOGE(TAG, "Could not clear update history: %s", esp_err_to_name(error));
         }
     }
 }
