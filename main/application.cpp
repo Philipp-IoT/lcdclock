@@ -151,6 +151,11 @@ namespace Application
                     break;
             }
 
+            if (nextState != ApplicationState::TIME_SYNCED && mStatusScreen.Update(mTimeSynced))
+            {
+                mDisplay5.WriteImage(mTextScreen.GetImage(), 0, 0);
+            }
+
             if(nextState != mState)
             {
                 mState = nextState;
@@ -233,32 +238,11 @@ namespace Application
    
         mProvisioningManager.StartTask(false);
 
-        const uint32_t image_width = sDisplayConfig.GetWidth();
-        const uint32_t image_height = sDisplayConfig.GetHeight();
-
-        class TestImage : public IImageConst
-        {
-        public:
-            TestImage(uint32_t width, uint32_t height, std::span<const uint8_t> data)
-                : mWidth(width), mHeight(height), mData(data) {}
-
-            uint16_t GetWidth() const override { return mWidth; }
-            uint16_t GetHeight() const override { return mHeight; }
-            std::span<const uint8_t> GetData() const override { return mData; }
-            private:
-            const uint32_t mWidth;
-            const uint32_t mHeight;
-            std::span<const uint8_t> mData;
-        };
-
-        mDecodedImageData.fill(0x00);
-        TestImage blackScreen(image_width, image_height, mDecodedImageData);
-
-        mDisplay.WriteImage(blackScreen, 0, 0);
-        mDisplay2.WriteImage(blackScreen, 0, 0);
-        mDisplay3.WriteImage(blackScreen, 0, 0);
-        mDisplay4.WriteImage(blackScreen, 0, 0);
-        mDisplay5.WriteImage(blackScreen, 0, 0);
+        mDisplay.WriteImage(mImageBuffer, 0, 0);
+        mDisplay2.WriteImage(mImageBuffer, 0, 0);
+        mDisplay3.WriteImage(mImageBuffer, 0, 0);
+        mDisplay4.WriteImage(mImageBuffer, 0, 0);
+        mDisplay5.WriteImage(mImageBuffer, 0, 0);
 
         return nextState;
     }
@@ -280,32 +264,54 @@ namespace Application
     {
         auto nextState = ApplicationState::TIME_NOT_SYNCED;
 
-        if(mProvisioningManager.GetState() == ProvisioningState::WAITING_FOR_PROVISIONING)
+        const auto wifiState = mProvisioningManager.GetState();
+
+        if (wifiState == ProvisioningState::WAITING_FOR_PROVISIONING)
         {
             nextState = ApplicationState::WIFI_PROVISIONING;
         }
 
-        if (mProvisioningManager.GetState() == ProvisioningState::CONNECTED)
+        if (wifiState != ProvisioningState::CONNECTED)
         {
-            ESP_LOGI(TAG, "Wi-Fi connected. Starting time synchronization.");
-            esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
-            // Set timezone to Europe/Berlin
-            setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
-            tzset();
-            esp_netif_sntp_init(&config);
-            esp_netif_sntp_start();
+            mConnectedSince.reset();
+            return nextState;
+        }
 
-            while(esp_netif_sntp_sync_wait(1000) != ESP_OK)
-            {
-                ESP_LOGI(TAG, "Waiting for time synchronization...");
-            }
+        if (!mConnectedSince)
+        {
+            mConnectedSince = xTaskGetTickCount();
+        }
 
+        if (!mSntpStarted)
+        {
+            StartTimeSync();
+        }
+
+        // Poll without blocking so the status screen stays up to date
+        if (!mTimeSynced && esp_netif_sntp_sync_wait(0) == ESP_OK)
+        {
             ESP_LOGI(TAG, "Time synchronized successfully.");
+            mTimeSynced = true;
+        }
+
+        if (mTimeSynced && (xTaskGetTickCount() - *mConnectedSince) >= pdMS_TO_TICKS(STATUS_HOLD_TIME_MS))
+        {
             nextState = ApplicationState::TIME_SYNCED;
         }
 
-
         return nextState;
+    }
+
+    void Application::StartTimeSync()
+    {
+        ESP_LOGI(TAG, "Wi-Fi connected. Starting time synchronization.");
+        esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+        // Set timezone to Europe/Berlin
+        setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+        tzset();
+        esp_netif_sntp_init(&config);
+        esp_netif_sntp_start();
+        mSntpStarted = true;
     }
 
     Application::ApplicationState Application::StateFunctionTimeSynced()
@@ -324,26 +330,26 @@ namespace Application
 
         // Output current second 
         int currentSecond = timeinfo.tm_min % 10;  // Get the last digit of the minute
-        WriteZlibImage(mDisplay, DIGIT_IMAGES[currentSecond].get(), mDecodedImageData);
+        WriteZlibImage(mDisplay, DIGIT_IMAGES[currentSecond].get(), mImageBuffer.GetBuffer());
 
         int currentSecond2 = (timeinfo.tm_min / 10) % 10;  // Get the minute tens digit
-        WriteZlibImage(mDisplay2, DIGIT_IMAGES[currentSecond2].get(), mDecodedImageData);
+        WriteZlibImage(mDisplay2, DIGIT_IMAGES[currentSecond2].get(), mImageBuffer.GetBuffer());
 
         int second_even = timeinfo.tm_sec % 2;
         if (second_even)
         {
-            WriteZlibImage(mDisplay3, sNixiedot_bg, mDecodedImageData);
+            WriteZlibImage(mDisplay3, sNixiedot_bg, mImageBuffer.GetBuffer());
         }
         else
         {
-            WriteZlibImage(mDisplay3, sNixiedot_on, mDecodedImageData);
+            WriteZlibImage(mDisplay3, sNixiedot_on, mImageBuffer.GetBuffer());
         }
 
         int currentMinute = timeinfo.tm_hour % 10;  // Get the last digit of the hour
-        WriteZlibImage(mDisplay4, DIGIT_IMAGES[currentMinute].get(), mDecodedImageData);
+        WriteZlibImage(mDisplay4, DIGIT_IMAGES[currentMinute].get(), mImageBuffer.GetBuffer());
 
         int currentMinute2 = (timeinfo.tm_hour / 10) % 10;  // Get the hour tens digit
-        WriteZlibImage(mDisplay5, DIGIT_IMAGES[currentMinute2].get(), mDecodedImageData);
+        WriteZlibImage(mDisplay5, DIGIT_IMAGES[currentMinute2].get(), mImageBuffer.GetBuffer());
 
         return nextState;
     }

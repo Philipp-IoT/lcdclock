@@ -1,0 +1,14 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Download and flash latest release",
+            "type": "shell",
+            "command": "curl --fail --location https://github.com/Philipp-IoT/lcdclock/releases/latest/download/lcdclock.bin --output \"${workspaceFolder}/build/lcdclock-latest.bin\" && . \"${config:idf.espIdfPath}/export.sh\" && esptool.py --chip esp32c6 --port \"${config:idf.port}\" --baud 460800 --before default-reset --after hard-reset write_flash --flash-mode dio --flash-freq 80m --flash-size 4MB 0x10000 \"${workspaceFolder}/build/lcdclock-latest.bin\"",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        }
+    ]
+}

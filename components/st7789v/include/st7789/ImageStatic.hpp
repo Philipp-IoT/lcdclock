@@ -33,6 +33,9 @@ namespace St7789v
         uint16_t GetHeight() const override { return HEIGHT; }
         std::span<const uint8_t> GetData() const override { return std::span<const uint8_t>(mPixelData.data(), mPixelData.size()); }
 
+        /// Direct write access to the pixel data, e.g. as target for decoding
+        std::span<uint8_t> GetBuffer() { return mPixelData; }
+
         void SetPixel(uint16_t x, uint16_t y, uint16_t pixelData) override
         {
             if (x < WIDTH && y < HEIGHT)
