@@ -1,8 +1,9 @@
-idf_component_register(SRCS "main.cpp" "application.cpp"
+idf_component_register(SRCS "clock_display.cpp" "main.cpp" "application.cpp"
                        INCLUDE_DIRS "."
                        REQUIRES button
                                 esp_driver_gpio
                                 esp_driver_ledc
+                                esp_netif
                                 ota_client
                                 qr_screen
                                 status_led
