@@ -24,7 +24,7 @@
 #include <network_provisioning/manager.h>
 #include <network_provisioning/scheme_ble.h>
 
-#include "wifi_provisioning.hpp"
+#include "WifiProvisioning.hpp"
 
 namespace {
     const char *TAG = "prov";

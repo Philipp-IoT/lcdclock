@@ -12,7 +12,7 @@
 #include <optional>
 
 #include "ITextScreen.hpp"
-#include "provisioning_state.hpp"
+#include "ProvisioningState.hpp"
 
 namespace StatusScreen
 {

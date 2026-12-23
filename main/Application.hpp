@@ -14,9 +14,9 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
-#include "button.hpp"
-#include "clock_display.hpp"
-#include "wifi_provisioning.hpp"
+#include "Button.hpp"
+#include "ClockDisplay.hpp"
+#include "WifiProvisioning.hpp"
 
 namespace Application
 {

@@ -10,7 +10,7 @@
 #include <esp_event.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
-#include "provisioning_state.hpp"
+#include "ProvisioningState.hpp"
 #include <string>
 
 namespace wifi::provisioning

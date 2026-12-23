@@ -24,8 +24,8 @@
 #include "st7789/ZlibImage.hpp"
 #include "st7789/displays/Display1_14A.hpp"
 
-#include "backlight.hpp"
-#include "status_screen.hpp"
+#include "Backlight.hpp"
+#include "StatusScreen.hpp"
 #include "TextScreen.hpp"
 
 #include "nixie/img_0.hpp"

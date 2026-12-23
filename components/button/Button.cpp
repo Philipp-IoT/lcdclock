@@ -6,7 +6,7 @@
  * @brief Button with short and long press detection
  */
 
-#include "button.hpp"
+#include "Button.hpp"
 
 #include <esp_err.h>
 

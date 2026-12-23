@@ -6,7 +6,7 @@
  * @brief Content of the five clock displays
  */
 
-#include "clock_display.hpp"
+#include "ClockDisplay.hpp"
 
 #include <algorithm>
 
@@ -15,7 +15,7 @@
 
 #include <esp_log.h>
 
-#include "qr_screen.hpp"
+#include "QrScreen.hpp"
 
 using namespace St7789v;
 using namespace St7789v::Esp32;

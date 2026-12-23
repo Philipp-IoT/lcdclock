@@ -6,7 +6,7 @@
  * @brief
  */
 
-#include "qr_screen.hpp"
+#include "QrScreen.hpp"
 
 #include <vector>
 

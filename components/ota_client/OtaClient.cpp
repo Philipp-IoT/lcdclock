@@ -6,7 +6,7 @@
  * @brief OTA release checks, installation, self-test and rollback handling
  */
 
-#include "ota_client.hpp"
+#include "OtaClient.hpp"
 
 #include <cstring>
 
@@ -20,7 +20,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs.h"
-#include "version.hpp"
+#include "Version.hpp"
 
 namespace
 {

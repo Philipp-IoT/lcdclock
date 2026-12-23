@@ -6,7 +6,7 @@
  * @brief Backlight of the displays
  */
 
-#include "backlight.hpp"
+#include "Backlight.hpp"
 
 #include <cstdint>
 
