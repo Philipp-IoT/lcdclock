@@ -8,6 +8,8 @@
 
 #include "application.hpp"
 
+#include "ota_client.hpp"
+
 #include <freertos/FreeRTOS.h>
 #include <freertos/event_groups.h>
 #include <freertos/semphr.h>
@@ -109,6 +111,7 @@ namespace Application
 
     void Application::StartTask()
     {
+        Ota::Client::GetInstance().StartTask();
         xTaskCreate(TaskFunctionWrapper, "app_task", 4096, NULL, 5, NULL);
     }
 
@@ -162,7 +165,7 @@ namespace Application
                         break;
 
                     case ApplicationState::TIME_SYNCED:
-                        // Handle time synced state
+                        Ota::Client::GetInstance().NotifyOnline();
                         break;
 
                     default:

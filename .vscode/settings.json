@@ -83,7 +83,7 @@
         "*.tmpl": "cpp"
     },
     "clangd.arguments": [
-        "--query-driver=${config:idf.toolsPath}/tools/riscv32-esp-elf/esp-14.2.0_20241119/riscv32-esp-elf/bin/riscv32-esp-elf-g++"
+        "--query-driver=${config:idf.toolsPath}/riscv32-esp-elf/*/riscv32-esp-elf/bin/riscv32-esp-elf-g++"
     ],
     "doxdocgen.generic.useGitUserEmail": true,
     "doxdocgen.generic.useGitUserName": true,
