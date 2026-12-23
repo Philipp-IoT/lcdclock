@@ -1,3 +1,11 @@
+/**
+ * @file
+ * @date 2026-12-23
+ * @author Philipp Bolte (philipp@bolte.engineer)
+ *
+ * @brief OTA release checks, installation, self-test and rollback handling
+ */
+
 #include "ota_client.hpp"
 
 #include <charconv>
@@ -22,10 +30,14 @@ namespace
     constexpr char kTag[] = "ota_client";
     constexpr char kFirmwareUrl[] = "https://github.com/Philipp-IoT/lcdclock/releases/latest/download/lcdclock.bin";
     constexpr char kProjectName[] = "lcdclock";
+
+    /// NVS namespace and keys used to suppress releases that repeatedly fail their self-test
     constexpr char kNvsNamespace[] = "ota_client";
     constexpr char kAttemptsKey[] = "attempts";
     constexpr char kVersionKey[] = "failed_version";
     constexpr uint32_t kMaxInstallAttempts = 3;
+
+    /// Long delays use microseconds directly instead of overflowing 32-bit RTOS tick conversions
     constexpr int64_t kOneSecondUs = 1000000LL;
     constexpr int64_t kOneHourUs = 3600LL * kOneSecondUs;
     constexpr int64_t kOneDayUs = 24LL * kOneHourUs;
@@ -41,6 +53,7 @@ namespace Ota
             return false;
         }
 
+        // Delimiters and any suffix must be rejected so git-describe versions stay local-only
         const auto parsePart = [](const char*& current, uint32_t& value) {
             const char* const begin = current;
             while (*current >= '0' && *current <= '9')
@@ -109,6 +122,7 @@ namespace Ota
         while (true)
         {
             const int64_t now = esp_timer_get_time();
+            // The self-test deadline runs even when Wi-Fi is never available
             if (IsPendingVerification() && now - startedAt >= kSelfTestTimeoutUs)
             {
                 Rollback();
@@ -129,6 +143,7 @@ namespace Ota
                 }
                 else if (CheckLatestRelease())
                 {
+                    // Spread daily checks by up to one hour to avoid simultaneous release requests
                     nextCheckAt = esp_timer_get_time() + kOneDayUs + (esp_random() % 3601) * kOneSecondUs;
                 }
                 else
@@ -155,7 +170,7 @@ namespace Ota
         httpConfig.crt_bundle_attach = esp_crt_bundle_attach;
         httpConfig.timeout_ms = 15000;
         httpConfig.buffer_size = 4096;
-        // GitHub redirects to URLs of about 900 characters.
+        // GitHub redirects to URLs of about 900 characters
         httpConfig.buffer_size_tx = 2048;
 
         esp_https_ota_config_t otaConfig = {};
@@ -191,6 +206,7 @@ namespace Ota
 
         if (IsPendingVerification())
         {
+            // Reaching GitHub after time synchronization proves the new image can update itself
             esp_https_ota_abort(handle);
             ConfirmRunningImage();
             return true;
@@ -239,6 +255,7 @@ namespace Ota
         esp_err_t error = ESP_OK;
         do
         {
+            // Continue on the connection used to inspect the image header
             error = esp_https_ota_perform(handle);
         } while (error == ESP_ERR_HTTPS_OTA_IN_PROGRESS);
 
@@ -249,6 +266,7 @@ namespace Ota
             return;
         }
 
+        // Persist the attempt before selecting the new slot; rollback can then suppress retries
         RecordInstallAttempt(description.version);
         error = esp_https_ota_finish(handle);
         if (error != ESP_OK)
