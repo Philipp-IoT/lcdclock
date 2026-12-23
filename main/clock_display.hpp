@@ -9,6 +9,8 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -71,8 +73,25 @@ namespace Application
             TIME,          ///< Clock
         };
 
+        /// Displays from left to right
+        enum Position : size_t
+        {
+            HOUR_TENS,
+            HOUR_ONES,
+            DOTS,
+            MINUTE_TENS,
+            MINUTE_ONES,
+            POSITION_COUNT,
+        };
+
+        static constexpr Position STATUS_POSITION{HOUR_TENS};    ///< Shows the status and messages
+        static constexpr Position QR_CODE_POSITION{MINUTE_ONES};  ///< Shows the QR code for provisioning
+
         // Blank all displays except the status display, overwrites the image buffer
         void BlankUnusedDisplays();
+
+        // Decode an image into the image buffer and write it to a display
+        void DrawImage(Position position, const St7789v::Esp32::ZlibImage::Source& source);
 
         void DrawQrCode(const std::string& qrCode);
         void DrawStatus(const StatusScreen::Status& status);
@@ -90,20 +109,23 @@ namespace Application
 
         St7789v::Esp32::SpiBus mBus{GPIO_CONFIG_BASE};  ///< SPI transport layer for the display
         
-        St7789v::Esp32::SpiTransport mTransport{mBus, GPIO_NUM_5};  ///< SPI transport layer for the display
-        St7789v::Display mDisplay;
+        /// One transport per display, in the order of Position
+        std::array<St7789v::Esp32::SpiTransport, POSITION_COUNT> mTransports{{
+            {mBus, GPIO_NUM_19},
+            {mBus, GPIO_NUM_20},
+            {mBus, GPIO_NUM_21},
+            {mBus, GPIO_NUM_22},
+            {mBus, GPIO_NUM_5},
+        }};
 
-        St7789v::Esp32::SpiTransport mTransport2{mBus, GPIO_NUM_22};  ///< SPI transport layer for the display
-        St7789v::Display mDisplay2;
-
-        St7789v::Esp32::SpiTransport mTransport3{mBus, GPIO_NUM_21};  ///< SPI transport layer for the display
-        St7789v::Display mDisplay3;
-
-        St7789v::Esp32::SpiTransport mTransport4{mBus, GPIO_NUM_20};  ///< SPI transport layer for the display
-        St7789v::Display mDisplay4;
-
-        St7789v::Esp32::SpiTransport mTransport5{mBus, GPIO_NUM_19};  ///< SPI transport layer for the display
-        St7789v::Display mDisplay5;
+        /// In the order of Position
+        std::array<St7789v::Display, POSITION_COUNT> mDisplays{{
+            {mTransports[0], sDisplayConfig, mLogging},
+            {mTransports[1], sDisplayConfig, mLogging},
+            {mTransports[2], sDisplayConfig, mLogging},
+            {mTransports[3], sDisplayConfig, mLogging},
+            {mTransports[4], sDisplayConfig, mLogging},
+        }};
 
         static constexpr St7789v::Dispay1_14A::DisplayConfig sDisplayConfig{St7789v::Dispay1_14A::DisplayConfig()};  ///< Display configuration
 
