@@ -13,6 +13,7 @@
 #include <optional>
 
 #include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 #include "st7789/Display.hpp"
 #include "st7789/ImageStatic.hpp"
@@ -21,6 +22,7 @@
 #include "st7789/ZlibImage.hpp"
 #include "st7789/displays/Display1_14A.hpp"
 
+#include "button.hpp"
 #include "status_screen.hpp"
 #include "TextScreen.hpp"
 #include "wifi_provisioning.hpp"
@@ -41,7 +43,7 @@
 namespace Application
 {
 
-    class Application
+    class Application : private Button::IButtonListener
     {
     public:
         enum class ApplicationState
@@ -87,6 +89,16 @@ namespace Application
         // The task function that runs in the task. Does not return.
         void TaskFunction();
 
+        // Called by the button task, only notify the application task
+        void OnShortPress() override;
+        void OnLongPress() override;
+
+        // Sleep until the next cycle is due, returns early to handle a button press
+        void WaitForNextCycle();
+
+        // True while the status screen occupies its display instead of the clock
+        bool IsStatusVisible() const;
+
         void StateEntryWifiProvisioning();
 
         // Set the timezone and start requesting the time from the server
@@ -101,6 +113,15 @@ namespace Application
         ApplicationState mState{ApplicationState::NOT_INITIALIZED};  ///< Current application state
 
         static constexpr uint32_t STATUS_HOLD_TIME_MS{10000};  ///< Status stays visible this long once connected
+        static constexpr uint32_t CYCLE_TIME_MS{1000};         ///< Period of the application task
+        static constexpr uint32_t LONG_PRESS_TIME_MS{5000};    ///< Hold time to erase the Wi-Fi credentials
+        static constexpr uint32_t SHORT_PRESS_BIT{1 << 0};     ///< Task notification bit
+        static constexpr uint32_t LONG_PRESS_BIT{1 << 1};      ///< Task notification bit
+
+        TaskHandle_t mTaskHandle{nullptr};             ///< Application task, notified on button presses
+        std::optional<TickType_t> mStatusRequestedAt;  ///< Status was requested by button
+
+        Button::Button mButton{GPIO_NUM_9, LONG_PRESS_TIME_MS};  ///< BOOT button of the board
 
         bool mSntpStarted{false};                   ///< SNTP client has been set up
         bool mTimeSynced{false};                    ///< Time has been received from the server

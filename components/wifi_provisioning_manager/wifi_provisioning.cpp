@@ -18,6 +18,7 @@
 #include <esp_log.h>
 #include <esp_wifi.h>
 #include <esp_event.h>
+#include <esp_system.h>
 #include <nvs_flash.h>
 
 #include <network_provisioning/manager.h>
@@ -87,9 +88,30 @@ namespace wifi::provisioning
         Init();
         while (1)
         {
-            vTaskDelay(pdMS_TO_TICKS(1000));
+            if (xSemaphoreTake(mResetRequest, pdMS_TO_TICKS(1000)) == pdTRUE)
+            {
+                PerformReset();
+            }
             ESP_LOGV(TAG, "Wi-Fi provisioning task running as class");
         }
+    }
+
+    void Manager::Reset()
+    {
+        xSemaphoreGive(mResetRequest);
+    }
+
+    void Manager::PerformReset()
+    {
+        ESP_LOGW(TAG, "Erasing Wi-Fi credentials and restarting");
+        const esp_err_t error = network_prov_mgr_reset_wifi_provisioning();
+        if (error != ESP_OK)
+        {
+            ESP_LOGE(TAG, "Could not erase credentials: %s", esp_err_to_name(error));
+            return;
+        }
+        // A restart is required, the BLE memory needed for provisioning may already be released
+        esp_restart();
     }
 
     void Manager::Init()

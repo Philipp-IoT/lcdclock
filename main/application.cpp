@@ -126,7 +126,11 @@ namespace Application
         while (true)
         {
             ApplicationState nextState = mState;
-            uint32_t cycleTime = 1000;
+
+            if (mStatusRequestedAt && (xTaskGetTickCount() - *mStatusRequestedAt) >= pdMS_TO_TICKS(STATUS_HOLD_TIME_MS))
+            {
+                mStatusRequestedAt.reset();
+            }
 
             switch(mState)
             {
@@ -151,7 +155,7 @@ namespace Application
                     break;
             }
 
-            if (nextState != ApplicationState::TIME_SYNCED && mStatusScreen.Update(mTimeSynced))
+            if ((nextState != ApplicationState::TIME_SYNCED || IsStatusVisible()) && mStatusScreen.Update(mTimeSynced))
             {
                 mDisplay5.WriteImage(mTextScreen.GetImage(), 0, 0);
             }
@@ -179,11 +183,55 @@ namespace Application
             }
             else
             {
-                xTaskDelayUntil(&mLastCycleTime, pdMS_TO_TICKS(cycleTime));
+                WaitForNextCycle();
             }
-
-
         }
+    }
+
+    void Application::WaitForNextCycle()
+    {
+        const TickType_t period = pdMS_TO_TICKS(CYCLE_TIME_MS);
+        const TickType_t elapsed = xTaskGetTickCount() - mLastCycleTime;
+        const TickType_t timeout = elapsed < period ? period - elapsed : 0;
+
+        uint32_t presses = 0;
+        if (xTaskNotifyWait(0, UINT32_MAX, &presses, timeout) != pdTRUE)
+        {
+            mLastCycleTime += period;
+            return;
+        }
+
+        if (presses & SHORT_PRESS_BIT)
+        {
+            // The clock has drawn over the status since the last rendering
+            mStatusScreen.Invalidate();
+            mStatusRequestedAt = xTaskGetTickCount();
+        }
+
+        if (presses & LONG_PRESS_BIT)
+        {
+            const std::array<std::string_view, 3> lines{"WIFI RESET", "", "RESTARTING"};
+            mTextScreen.Generate(lines);
+            mDisplay5.WriteImage(mTextScreen.GetImage(), 0, 0);
+            // Keep the message readable before the device restarts
+            vTaskDelay(pdMS_TO_TICKS(2000));
+            mProvisioningManager.Reset();
+        }
+    }
+
+    bool Application::IsStatusVisible() const
+    {
+        return mStatusRequestedAt.has_value();
+    }
+
+    void Application::OnShortPress()
+    {
+        xTaskNotify(mTaskHandle, SHORT_PRESS_BIT, eSetBits);
+    }
+
+    void Application::OnLongPress()
+    {
+        xTaskNotify(mTaskHandle, LONG_PRESS_BIT, eSetBits);
     }
 
     void Application::StateEntryWifiProvisioning()
@@ -243,6 +291,9 @@ namespace Application
         mDisplay3.WriteImage(mImageBuffer, 0, 0);
         mDisplay4.WriteImage(mImageBuffer, 0, 0);
         mDisplay5.WriteImage(mImageBuffer, 0, 0);
+
+        mTaskHandle = xTaskGetCurrentTaskHandle();
+        mButton.StartTask(*this);
 
         return nextState;
     }
@@ -349,7 +400,10 @@ namespace Application
         WriteZlibImage(mDisplay4, DIGIT_IMAGES[currentMinute].get(), mImageBuffer.GetBuffer());
 
         int currentMinute2 = (timeinfo.tm_hour / 10) % 10;  // Get the hour tens digit
-        WriteZlibImage(mDisplay5, DIGIT_IMAGES[currentMinute2].get(), mImageBuffer.GetBuffer());
+        if (!IsStatusVisible())
+        {
+            WriteZlibImage(mDisplay5, DIGIT_IMAGES[currentMinute2].get(), mImageBuffer.GetBuffer());
+        }
 
         return nextState;
     }

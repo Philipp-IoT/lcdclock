@@ -31,6 +31,12 @@ namespace StatusScreen
          */
         bool Update(bool timeSynced);
 
+        /// Forget the last rendering, so the next Update() renders even without a change
+        void Invalidate()
+        {
+            mRenderedStatus.reset();
+        }
+
     private:
         /// Everything that can change on the screen
         struct Status

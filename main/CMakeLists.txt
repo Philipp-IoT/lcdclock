@@ -1,6 +1,7 @@
 idf_component_register(SRCS "main.cpp" "application.cpp"
                        INCLUDE_DIRS "."
-                       REQUIRES esp_driver_gpio
+                       REQUIRES button
+                                esp_driver_gpio
                                 esp_driver_ledc
                                 ota_client
                                 qr_screen

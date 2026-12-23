@@ -44,6 +44,14 @@ namespace wifi::provisioning
         void StartTask(bool resetProvisioning);
 
         /**
+         * @brief Erase the stored Wi-Fi credentials and restart into provisioning.
+         *
+         * Safe to call from any task. Only requests the reset, the provisioning task
+         * performs it once the initialization is done.
+         */
+        void Reset();
+
+        /**
          * @brief Get the current provisioning state.
          * 
          * @return Current provisioning state.
@@ -77,6 +85,9 @@ namespace wifi::provisioning
         // The task function that runs in the task. Does not return.
         void TaskFunction();
 
+        // Erase the credentials and restart, only called by the provisioning task
+        void PerformReset();
+
         // Inirialize provisioning
         void Init();
 
@@ -104,6 +115,9 @@ namespace wifi::provisioning
         SemaphoreHandle_t mStateMutex = xSemaphoreCreateMutex();
 
         bool mResetProvisioning = false;
+
+        // Given by Reset() to wake the provisioning task
+        SemaphoreHandle_t mResetRequest = xSemaphoreCreateBinary();
 
         std::string mQrCodeString = "";
     };
