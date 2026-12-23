@@ -28,8 +28,6 @@
 
 #include "wifi_provisioning.hpp"
 
-#include "provisioning_events.hpp"
-
 namespace {
     const char *TAG = "prov";
 }
@@ -44,7 +42,6 @@ namespace wifi::provisioning
             mState = state;
             xSemaphoreGive(mStateMutex);
         }
-        ProvisoningEventDispatcher::OnProvisioningEvent(state);
     }
 
     ProvisioningState Manager::GetState() const
