@@ -11,7 +11,8 @@
         "vscode": {
             "extensions": [
                 "espressif.esp-idf-extension",
-                "ms-vscode.cpptools"
+                "ms-vscode.cpptools",
+                "Anthropic.claude-code"
             ],
             "settings": {
                 // "idf.espIdfPath": "${env:IDF_PATH}",
