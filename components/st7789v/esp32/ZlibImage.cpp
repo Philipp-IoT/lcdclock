@@ -10,13 +10,13 @@
 namespace St7789v::Esp32
 {
 
-    ZlibImage::ZlibImage(const Source& source)
-        : mWidth(source.width), mHeight(source.height)
+    ZlibImage::ZlibImage(const Source& source, std::span<uint8_t> decodedData)
+        : mWidth(source.width), mHeight(source.height), mData(decodedData)
     {
-        mData.resize(static_cast<size_t>(mWidth) * mHeight * 2);
-        if (!Zlib::Decompress(source.data, mData))
+        const size_t requiredSize = static_cast<size_t>(mWidth) * mHeight * 2;
+        if (mData.size() != requiredSize || !Zlib::Decompress(source.data, mData))
         {
-            mData.clear();
+            mData = {};
         }
     }
 

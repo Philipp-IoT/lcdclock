@@ -88,16 +88,16 @@ namespace
     };
 
     EspLogging sLogging{};
-
-    void WriteZlibImage(Display& display, const ZlibImage::Source& source)
-    {
-        ZlibImage image{source};
-        display.WriteImage(image, 0, 0);
-    }
 }
 
 namespace Application
 {
+
+    void Application::WriteZlibImage(Display& display, const ZlibImage::Source& source)
+    {
+        ZlibImage image{source, mDecodedImageData};
+        display.WriteImage(image, 0, 0);
+    }
 
     Application::Application()
         : mLogging{sLogging}, 
@@ -251,9 +251,8 @@ namespace Application
             std::span<const uint8_t> mData;
         };
 
-        std::vector<uint8_t> blackScreenData;
-        blackScreenData.resize(image_width * image_height * 2, 0x00);
-        TestImage blackScreen(image_width, image_height, blackScreenData);
+        mDecodedImageData.fill(0x00);
+        TestImage blackScreen(image_width, image_height, mDecodedImageData);
 
         mDisplay.WriteImage(blackScreen, 0, 0);
         mDisplay2.WriteImage(blackScreen, 0, 0);

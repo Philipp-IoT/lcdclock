@@ -84,6 +84,7 @@ namespace Application
         void TaskFunction();
 
         void StateEntryWifiProvisioning();
+        void WriteZlibImage(St7789v::Display& display, const St7789v::Esp32::ZlibImage::Source& source);
 
         ApplicationState StateFunctionNotInitialized();
         ApplicationState StateFunctionWifiProvisioning();
@@ -118,6 +119,9 @@ namespace Application
         St7789v::Display mDisplay5;
 
         static constexpr St7789v::Dispay1_14A::DisplayConfig sDisplayConfig{St7789v::Dispay1_14A::DisplayConfig()};  ///< Display configuration
+
+        /// Reused decoded image storage; avoids large transient allocations during OTA
+        std::array<uint8_t, sDisplayConfig.GetWidth() * sDisplayConfig.GetHeight() * 2> mDecodedImageData{};
 
         wifi::provisioning::Manager& mProvisioningManager{wifi::provisioning::Manager::GetInstance()};  ///< Reference to the Wi-Fi provisioning manager
 
