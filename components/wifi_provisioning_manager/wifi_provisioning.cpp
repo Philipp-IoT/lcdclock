@@ -24,8 +24,6 @@
 #include <network_provisioning/manager.h>
 #include <network_provisioning/scheme_ble.h>
 
-#include "qrcode.h"
-
 #include "wifi_provisioning.hpp"
 
 namespace {
@@ -308,11 +306,6 @@ namespace wifi::provisioning
                      ",\"transport\":\"%s\"}",
                      PROV_QR_VERSION, name, transport);
         }
-#ifdef CONFIG_EXAMPLE_PROV_SHOW_QR
-        ESP_LOGI(TAG, "Scan this QR code from the provisioning application for Provisioning.");
-        esp_qrcode_config_t cfg = ESP_QRCODE_CONFIG_DEFAULT();
-        esp_qrcode_generate(&cfg, payload);
-#endif /* CONFIG_APP_WIFI_PROV_SHOW_QR */
         ESP_LOGI(TAG, "If QR code is not visible, copy paste the below URL in a browser.\n%s?data=%s", QRCODE_BASE_URL, payload);
 
         if (xSemaphoreTake(mStateMutex, portMAX_DELAY) == pdTRUE)
