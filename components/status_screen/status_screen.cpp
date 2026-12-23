@@ -3,7 +3,7 @@
  * @date 2026-12-23
  * @author Philipp Bolte (philipp@bolte.engineer)
  *
- * @brief Device status shown during boot
+ * @brief Device status screen
  */
 
 #include "status_screen.hpp"
@@ -12,32 +12,14 @@
 #include <cstdio>
 
 #include <esp_app_desc.h>
-#include <esp_netif.h>
+#include <esp_netif_ip_addr.h>
 
 using wifi::provisioning::ProvisioningState;
 
-namespace
-{
-    uint32_t GetIpAddress()
-    {
-        esp_netif_ip_info_t ipInfo{};
-        esp_netif_t* netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
-        if (netif == nullptr || esp_netif_get_ip_info(netif, &ipInfo) != ESP_OK)
-        {
-            return 0;
-        }
-        return ipInfo.ip.addr;
-    }
-}
-
 namespace StatusScreen
 {
-    bool StatusScreen::Update(bool timeSynced)
+    bool StatusScreen::Update(const Status& status)
     {
-        const auto wifiState = mProvisioningManager.GetState();
-        const bool isConnected = wifiState == ProvisioningState::CONNECTED;
-        const Status status{wifiState, isConnected ? GetIpAddress() : 0, timeSynced};
-
         if (status == mRenderedStatus)
         {
             return false;

@@ -10,104 +10,27 @@
 
 #include "ota_client.hpp"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/event_groups.h>
-#include <freertos/semphr.h>
-#include <freertos/task.h>
+#include <array>
+#include <ctime>
+#include <string_view>
 
+#include "esp_netif.h"
 #include "esp_netif_sntp.h"
 #include "esp_sntp.h"
 
 #include <esp_log.h>
 
-#include "st7789/SpiBus.hpp"
-#include "st7789/SpiTransport.hpp"
-#include "st7789/displays/Display1_14A.hpp"
-#include "st7789/Display.hpp"
-#include "st7789/ImageStatic.hpp"
-
-#include "wifi_provisioning.hpp"
-
-#include "qr_screen.hpp"
-
-#include "driver/ledc.h"
-#include "driver/gpio.h"
-
-using namespace St7789v;
-using namespace St7789v::Esp32;
-using namespace QrScreen;
-using namespace Application;
 using wifi::provisioning::ProvisioningState;
 
 namespace
 {
     const char* TAG = "app";
-
-    class EspLogging : public ILogging
-    {
-    public:
-        void Log(Level level, const char* tag, const char* format, ...) const override
-        {
-            va_list args;
-            va_start(args, format);
-            switch (level)
-            {
-                case Level::Debug:
-                    // Write LOG prefix with color
-                    esp_log_write(ESP_LOG_DEBUG, tag, LOG_COLOR_D "D (%ld) %s: ", esp_log_timestamp(), tag);
-                    esp_log_writev(ESP_LOG_DEBUG, tag, format, args);
-                    esp_log_write(ESP_LOG_DEBUG, tag, LOG_RESET_COLOR "\n");
-                    break;
-                case Level::Info:
-                    // Write LOG prefix with color
-                    esp_log_write(ESP_LOG_INFO, tag, LOG_COLOR_I "I (%ld) %s: ", esp_log_timestamp(), tag);
-                    esp_log_writev(ESP_LOG_INFO, tag, format, args);
-                    esp_log_write(ESP_LOG_INFO, tag, LOG_RESET_COLOR "\n");
-                    break;
-                case Level::Warning:
-                    // Write LOG prefix with color
-                    esp_log_write(ESP_LOG_WARN, tag, LOG_COLOR_W "W (%ld) %s: ", esp_log_timestamp(), tag);
-                    esp_log_writev(ESP_LOG_WARN, tag, format, args);
-                    esp_log_write(ESP_LOG_WARN, tag, LOG_RESET_COLOR "\n");
-                    break;
-                case Level::Error:
-                    // Write LOG prefix with color
-                    esp_log_write(ESP_LOG_ERROR, tag, LOG_COLOR_E "E (%ld) %s: ", esp_log_timestamp(), tag);
-                    esp_log_writev(ESP_LOG_ERROR, tag, format, args);
-                    esp_log_write(ESP_LOG_ERROR, tag, LOG_RESET_COLOR "\n");
-                    break;
-                case Level::Critical:
-                    // Write LOG prefix with color
-                    esp_log_write(ESP_LOG_ERROR, tag, LOG_COLOR_E "E (%ld) %s: ", esp_log_timestamp(), tag);
-                    esp_log_writev(ESP_LOG_ERROR, tag, format, args);
-                    esp_log_write(ESP_LOG_ERROR, tag, LOG_RESET_COLOR "\n");
-                    break;
-            }
-            va_end(args);
-        }
-    };
-
-    EspLogging sLogging{};
-
-    void WriteZlibImage(Display& display, const ZlibImage::Source& source, std::span<uint8_t> decodedData)
-    {
-        ZlibImage image{source, decodedData};
-        display.WriteImage(image, 0, 0);
-    }
 }
 
 namespace Application
 {
 
-    Application::Application()
-        : mLogging{sLogging}, 
-          mDisplay(mTransport, sDisplayConfig, mLogging),
-          mDisplay2(mTransport2, sDisplayConfig, mLogging),
-          mDisplay3(mTransport3, sDisplayConfig, mLogging),
-          mDisplay4(mTransport4, sDisplayConfig, mLogging),
-          mDisplay5(mTransport5, sDisplayConfig, mLogging)
-    {
-    }
+    Application::Application() = default;
 
     void Application::StartTask()
     {
@@ -126,132 +49,162 @@ namespace Application
         while (true)
         {
             ApplicationState nextState = mState;
-            uint32_t cycleTime = 1000;
 
-            switch(mState)
+            switch (mState)
             {
-                case ApplicationState::NOT_INITIALIZED:
-                    ESP_LOGI(TAG, "Application not initialized. Waiting for Wi-Fi provisioning.");
-                    nextState = StateFunctionNotInitialized();
-                    break;
+            case ApplicationState::NOT_INITIALIZED:
+                nextState = StateFunctionNotInitialized();
+                break;
 
-                case ApplicationState::WIFI_PROVISIONING:
-                    ESP_LOGI(TAG, "Application in Wi-Fi provisioning state.");
-                    nextState = StateFunctionWifiProvisioning(); 
-                    break;
-                
-                case ApplicationState::TIME_NOT_SYNCED:
-                    ESP_LOGI(TAG, "Application time not synced. Waiting for time sync.");
-                    nextState = StateFunctionTimeNotSynced();
-                    break;
+            case ApplicationState::WIFI_PROVISIONING:
+                nextState = StateFunctionWifiProvisioning();
+                break;
 
-                case ApplicationState::TIME_SYNCED:
-                    ESP_LOGI(TAG, "Application time synced. Running main application logic.");
-                    nextState = StateFunctionTimeSynced();
-                    break;
+            case ApplicationState::TIME_NOT_SYNCED:
+                nextState = StateFunctionTimeNotSynced();
+                break;
+
+            case ApplicationState::TIME_SYNCED:
+                // Final state
+                break;
             }
 
-            if (nextState != ApplicationState::TIME_SYNCED && mStatusScreen.Update(mTimeSynced))
+            const bool hasChanged = nextState != mState;
+            if (hasChanged)
             {
-                mDisplay5.WriteImage(mTextScreen.GetImage(), 0, 0);
+                ChangeState(nextState);
             }
 
-            if(nextState != mState)
+            UpdateDisplay();
+
+            if (!hasChanged)
             {
-                mState = nextState;
-                switch(nextState)
-                {
-                    case ApplicationState::WIFI_PROVISIONING:
-                        StateEntryWifiProvisioning();
-                        break;
-
-                    case ApplicationState::TIME_NOT_SYNCED:
-                        // Handle time not synced state
-                        break;
-
-                    case ApplicationState::TIME_SYNCED:
-                        Ota::Client::GetInstance().NotifyOnline();
-                        break;
-
-                    default:
-                        break;
-                }
+                HandleButton(WaitForNextCycle());
             }
-            else
-            {
-                xTaskDelayUntil(&mLastCycleTime, pdMS_TO_TICKS(cycleTime));
-            }
-
-
         }
     }
 
-    void Application::StateEntryWifiProvisioning()
+    void Application::ChangeState(ApplicationState state)
     {
-        std::string qrCodeString = mProvisioningManager.GetQrCodeString();
-        static St7789v::ImageStatic<sDisplayConfig.GetWidth(), sDisplayConfig.GetHeight()> qrCodeImage;
+        ESP_LOGI(TAG, "Application state %d -> %d", static_cast<int>(mState), static_cast<int>(state));
+        mState = state;
 
-        ESP_LOGI(TAG, "QR code string: %s", qrCodeString.data());
-        QrScreen::QrScreen qrScreen(qrCodeImage);
+        if (state == ApplicationState::TIME_SYNCED)
+        {
+            // Keep the status visible for a while before the clock appears
+            mStatusSince = xTaskGetTickCount();
+            Ota::Client::GetInstance().NotifyOnline();
+        }
+    }
 
-        qrScreen.Generate(qrCodeString);
-    
-        IImageConst& qrImage = qrScreen.GetImage();
-        mDisplay.WriteImage(qrImage, 0, 0);
+    void Application::UpdateDisplay()
+    {
+        switch (mState)
+        {
+        case ApplicationState::NOT_INITIALIZED:
+            break;
+
+        case ApplicationState::WIFI_PROVISIONING:
+            mClockDisplay.ShowProvisioning(mProvisioningManager.GetQrCodeString(), GetStatus());
+            break;
+
+        case ApplicationState::TIME_NOT_SYNCED:
+            mClockDisplay.ShowStatus(GetStatus());
+            break;
+
+        case ApplicationState::TIME_SYNCED:
+            if (IsStatusHeld())
+            {
+                mClockDisplay.ShowStatus(GetStatus());
+            }
+            else
+            {
+                const time_t now = time(nullptr);
+                tm localTime{};
+                localtime_r(&now, &localTime);
+                ESP_LOGI(TAG, "Current time: %02d:%02d:%02d", localTime.tm_hour, localTime.tm_min, localTime.tm_sec);
+                mClockDisplay.ShowTime(localTime);
+            }
+            break;
+        }
+    }
+
+    StatusScreen::Status Application::GetStatus() const
+    {
+        esp_netif_ip_info_t ipInfo{};
+        esp_netif_t* netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+        if (netif != nullptr)
+        {
+            esp_netif_get_ip_info(netif, &ipInfo);
+        }
+
+        return {mProvisioningManager.GetState(), ipInfo.ip.addr, mState == ApplicationState::TIME_SYNCED};
+    }
+
+    bool Application::IsStatusHeld() const
+    {
+        return mStatusSince && (xTaskGetTickCount() - *mStatusSince) < pdMS_TO_TICKS(STATUS_HOLD_TIME_MS);
+    }
+
+    uint32_t Application::WaitForNextCycle()
+    {
+        const TickType_t period = pdMS_TO_TICKS(CYCLE_TIME_MS);
+        const TickType_t elapsed = xTaskGetTickCount() - mLastCycleTime;
+        const TickType_t timeout = elapsed < period ? period - elapsed : 0;
+
+        uint32_t presses = 0;
+        if (xTaskNotifyWait(0, UINT32_MAX, &presses, timeout) != pdTRUE)
+        {
+            mLastCycleTime += period;
+            return 0;
+        }
+        return presses;
+    }
+
+    void Application::HandleButton(uint32_t presses)
+    {
+        // Without the time the status is shown anyway
+        if ((presses & SHORT_PRESS_BIT) && mState == ApplicationState::TIME_SYNCED)
+        {
+            mStatusSince = xTaskGetTickCount();
+        }
+
+        if (presses & LONG_PRESS_BIT)
+        {
+            const std::array<std::string_view, 3> lines{"WIFI RESET", "", "RESTARTING"};
+            mClockDisplay.ShowMessage(lines);
+            // Keep the message readable before the device restarts
+            vTaskDelay(pdMS_TO_TICKS(2000));
+            mProvisioningManager.Reset();
+        }
+    }
+
+    void Application::OnShortPress()
+    {
+        xTaskNotify(mTaskHandle, SHORT_PRESS_BIT, eSetBits);
+    }
+
+    void Application::OnLongPress()
+    {
+        xTaskNotify(mTaskHandle, LONG_PRESS_BIT, eSetBits);
     }
 
     Application::ApplicationState Application::StateFunctionNotInitialized()
     {
-        auto nextState = ApplicationState::TIME_NOT_SYNCED;
-
-        ledc_timer_config_t ledcTimerConfig = {};
-        ledcTimerConfig.speed_mode = LEDC_LOW_SPEED_MODE;
-        ledcTimerConfig.duty_resolution = LEDC_TIMER_10_BIT;
-        ledcTimerConfig.timer_num = LEDC_TIMER_0;
-        ledcTimerConfig.freq_hz = 1000;
-        ledcTimerConfig.clk_cfg = LEDC_AUTO_CLK;
-        ESP_ERROR_CHECK(ledc_timer_config(&ledcTimerConfig));
-
-        ledc_channel_config_t ledcChannelConfig = {};
-        ledcChannelConfig.gpio_num = GPIO_NUM_4;  // Backlight pin
-        ledcChannelConfig.speed_mode = LEDC_LOW_SPEED_MODE;
-        ledcChannelConfig.channel = LEDC_CHANNEL_0;
-        ledcChannelConfig.timer_sel = LEDC_TIMER_0;
-        ledcChannelConfig.duty = 512;
-        ledcChannelConfig.hpoint = 0;
-        ledcChannelConfig.sleep_mode = LEDC_SLEEP_MODE_NO_ALIVE_NO_PD;
-        ESP_ERROR_CHECK(ledc_channel_config(&ledcChannelConfig));
-
-        mBus.Init();
-        mTransport.Init();
-        mDisplay.Init();
-        mTransport2.Init();
-        mDisplay2.Init();
-        mTransport3.Init();
-        mDisplay3.Init();
-        mTransport4.Init();
-        mDisplay4.Init();
-        mTransport5.Init();
-        mDisplay5.Init();
-
-        vTaskDelay(pdMS_TO_TICKS(100));
-   
+        mClockDisplay.Init();
         mProvisioningManager.StartTask(false);
 
-        mDisplay.WriteImage(mImageBuffer, 0, 0);
-        mDisplay2.WriteImage(mImageBuffer, 0, 0);
-        mDisplay3.WriteImage(mImageBuffer, 0, 0);
-        mDisplay4.WriteImage(mImageBuffer, 0, 0);
-        mDisplay5.WriteImage(mImageBuffer, 0, 0);
+        mTaskHandle = xTaskGetCurrentTaskHandle();
+        mButton.StartTask(*this);
 
-        return nextState;
+        return ApplicationState::TIME_NOT_SYNCED;
     }
 
     Application::ApplicationState Application::StateFunctionWifiProvisioning()
     {
         auto nextState = ApplicationState::WIFI_PROVISIONING;
 
-        if(mProvisioningManager.GetState() == ProvisioningState::CONNECTED)
+        if (mProvisioningManager.GetState() == ProvisioningState::CONNECTED)
         {
             ESP_LOGI(TAG, "Wi-Fi provisioning completed successfully.");
             nextState = ApplicationState::TIME_NOT_SYNCED;
@@ -271,31 +224,15 @@ namespace Application
             nextState = ApplicationState::WIFI_PROVISIONING;
         }
 
-        if (wifiState != ProvisioningState::CONNECTED)
-        {
-            mConnectedSince.reset();
-            return nextState;
-        }
-
-        if (!mConnectedSince)
-        {
-            mConnectedSince = xTaskGetTickCount();
-        }
-
-        if (!mSntpStarted)
+        if (wifiState == ProvisioningState::CONNECTED && !mSntpStarted)
         {
             StartTimeSync();
         }
 
         // Poll without blocking so the status screen stays up to date
-        if (!mTimeSynced && esp_netif_sntp_sync_wait(0) == ESP_OK)
+        if (mSntpStarted && esp_netif_sntp_sync_wait(0) == ESP_OK)
         {
             ESP_LOGI(TAG, "Time synchronized successfully.");
-            mTimeSynced = true;
-        }
-
-        if (mTimeSynced && (xTaskGetTickCount() - *mConnectedSince) >= pdMS_TO_TICKS(STATUS_HOLD_TIME_MS))
-        {
             nextState = ApplicationState::TIME_SYNCED;
         }
 
@@ -313,46 +250,5 @@ namespace Application
         esp_netif_sntp_start();
         mSntpStarted = true;
     }
-
-    Application::ApplicationState Application::StateFunctionTimeSynced()
-    {
-        auto nextState = ApplicationState::TIME_SYNCED;
-
-        // Output current time to log
-
-        time_t now;
-        struct tm timeinfo;
-        time(&now);
-        localtime_r(&now, &timeinfo);
-        char timeString[64];
-        strftime(timeString, sizeof(timeString), "%Y-%m-%d %H:%M:%S", &timeinfo);
-        ESP_LOGI(TAG, "Current time: %s", timeString);
-
-        // Output current second 
-        int currentSecond = timeinfo.tm_min % 10;  // Get the last digit of the minute
-        WriteZlibImage(mDisplay, DIGIT_IMAGES[currentSecond].get(), mImageBuffer.GetBuffer());
-
-        int currentSecond2 = (timeinfo.tm_min / 10) % 10;  // Get the minute tens digit
-        WriteZlibImage(mDisplay2, DIGIT_IMAGES[currentSecond2].get(), mImageBuffer.GetBuffer());
-
-        int second_even = timeinfo.tm_sec % 2;
-        if (second_even)
-        {
-            WriteZlibImage(mDisplay3, sNixiedot_bg, mImageBuffer.GetBuffer());
-        }
-        else
-        {
-            WriteZlibImage(mDisplay3, sNixiedot_on, mImageBuffer.GetBuffer());
-        }
-
-        int currentMinute = timeinfo.tm_hour % 10;  // Get the last digit of the hour
-        WriteZlibImage(mDisplay4, DIGIT_IMAGES[currentMinute].get(), mImageBuffer.GetBuffer());
-
-        int currentMinute2 = (timeinfo.tm_hour / 10) % 10;  // Get the hour tens digit
-        WriteZlibImage(mDisplay5, DIGIT_IMAGES[currentMinute2].get(), mImageBuffer.GetBuffer());
-
-        return nextState;
-    }
-
 
 }  // namespace Application

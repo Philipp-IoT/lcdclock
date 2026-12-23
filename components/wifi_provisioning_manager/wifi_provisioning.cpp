@@ -18,6 +18,7 @@
 #include <esp_log.h>
 #include <esp_wifi.h>
 #include <esp_event.h>
+#include <esp_system.h>
 #include <nvs_flash.h>
 
 #include <network_provisioning/manager.h>
@@ -87,9 +88,30 @@ namespace wifi::provisioning
         Init();
         while (1)
         {
-            vTaskDelay(pdMS_TO_TICKS(1000));
+            if (xSemaphoreTake(mResetRequest, pdMS_TO_TICKS(1000)) == pdTRUE)
+            {
+                PerformReset();
+            }
             ESP_LOGV(TAG, "Wi-Fi provisioning task running as class");
         }
+    }
+
+    void Manager::Reset()
+    {
+        xSemaphoreGive(mResetRequest);
+    }
+
+    void Manager::PerformReset()
+    {
+        ESP_LOGW(TAG, "Erasing Wi-Fi credentials and restarting");
+        const esp_err_t error = network_prov_mgr_reset_wifi_provisioning();
+        if (error != ESP_OK)
+        {
+            ESP_LOGE(TAG, "Could not erase credentials: %s", esp_err_to_name(error));
+            return;
+        }
+        // A restart is required, the BLE memory needed for provisioning may already be released
+        esp_restart();
     }
 
     void Manager::Init()
@@ -147,8 +169,6 @@ namespace wifi::provisioning
         if (!provisioned)
         {
             ESP_LOGI(TAG, "Starting provisioning");
-
-            SetState(ProvisioningState::WAITING_FOR_PROVISIONING);
 
             /* What is the Device Service Name that we want
              * This translates to :
@@ -234,6 +254,9 @@ namespace wifi::provisioning
 
             /* Print QR code for provisioning */
             PrintQrCode(service_name, username, pop, PROV_TRANSPORT_BLE);
+
+            // Announced last, the QR code string is read by other tasks in this state
+            SetState(ProvisioningState::WAITING_FOR_PROVISIONING);
         }
         else
         {
@@ -311,11 +334,7 @@ namespace wifi::provisioning
             case NETWORK_PROV_WIFI_CRED_RECV:
             {
                 wifi_sta_config_t* wifi_sta_cfg = (wifi_sta_config_t*)event_data;
-                ESP_LOGI(TAG,
-                         "Received Wi-Fi credentials"
-                         "\n\tSSID     : %s\n\tPassword : %s",
-                         (const char*)wifi_sta_cfg->ssid,
-                         (const char*)wifi_sta_cfg->password);
+                ESP_LOGI(TAG, "Received Wi-Fi credentials for SSID %s", (const char*)wifi_sta_cfg->ssid);
                 break;
             }
             case NETWORK_PROV_WIFI_CRED_FAIL:
@@ -339,9 +358,22 @@ namespace wifi::provisioning
                 ESP_LOGI(TAG, "Provisioning successful");
                 break;
             case NETWORK_PROV_END:
+            {
                 /* De-initialize manager once provisioning is finished */
                 network_prov_mgr_deinit();
+
+                /* From now on this class has to keep the connection alive */
+                ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &EventHandlerWrapper, this));
+
+                /* The connection may have been lost before the handler was registered */
+                wifi_ap_record_t accessPoint;
+                if (esp_wifi_sta_get_ap_info(&accessPoint) != ESP_OK)
+                {
+                    SetState(ProvisioningState::WAIT_FOR_CONNECTION);
+                    esp_wifi_connect();
+                }
                 break;
+            }
             default:
                 break;
             }
