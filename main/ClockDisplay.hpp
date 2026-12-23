@@ -128,7 +128,7 @@ namespace Application
             {mTransports[4], sDisplayConfig, mLogging},
         }};
 
-        static constexpr St7789v::Dispay1_14A::DisplayConfig sDisplayConfig{St7789v::Dispay1_14A::DisplayConfig()};  ///< Display configuration
+        static constexpr St7789v::Display1_14A::DisplayConfig sDisplayConfig{St7789v::Display1_14A::DisplayConfig()};  ///< Display configuration
 
         /// Shared by the clock images, the status text and the QR code, content is only valid until the next one is drawn
         St7789v::ImageStatic<sDisplayConfig.GetWidth(), sDisplayConfig.GetHeight()> mImageBuffer{};
