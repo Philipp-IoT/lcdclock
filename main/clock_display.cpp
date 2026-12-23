@@ -15,9 +15,6 @@
 
 #include <esp_log.h>
 
-#include "driver/gpio.h"
-#include "driver/ledc.h"
-
 #include "qr_screen.hpp"
 
 using namespace St7789v;
@@ -96,24 +93,7 @@ namespace Application
 
     void ClockDisplay::Init()
     {
-        ledc_timer_config_t ledcTimerConfig = {};
-        ledcTimerConfig.speed_mode = LEDC_LOW_SPEED_MODE;
-        ledcTimerConfig.duty_resolution = LEDC_TIMER_10_BIT;
-        ledcTimerConfig.timer_num = LEDC_TIMER_0;
-        ledcTimerConfig.freq_hz = 1000;
-        ledcTimerConfig.clk_cfg = LEDC_AUTO_CLK;
-        ESP_ERROR_CHECK(ledc_timer_config(&ledcTimerConfig));
-
-        ledc_channel_config_t ledcChannelConfig = {};
-        ledcChannelConfig.gpio_num = GPIO_NUM_4;  // Backlight pin
-        ledcChannelConfig.speed_mode = LEDC_LOW_SPEED_MODE;
-        ledcChannelConfig.channel = LEDC_CHANNEL_0;
-        ledcChannelConfig.timer_sel = LEDC_TIMER_0;
-        ledcChannelConfig.duty = 512;
-        ledcChannelConfig.hpoint = 0;
-        ledcChannelConfig.sleep_mode = LEDC_SLEEP_MODE_NO_ALIVE_NO_PD;
-        ESP_ERROR_CHECK(ledc_channel_config(&ledcChannelConfig));
-
+        mBacklight.Init();
         mBus.Init();
         mTransport.Init();
         mDisplay.Init();

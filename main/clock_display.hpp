@@ -22,6 +22,7 @@
 #include "st7789/ZlibImage.hpp"
 #include "st7789/displays/Display1_14A.hpp"
 
+#include "backlight.hpp"
 #include "status_screen.hpp"
 #include "TextScreen.hpp"
 
@@ -79,6 +80,8 @@ namespace Application
         std::optional<DisplayState> mState;  ///< Empty until something is shown
 
         St7789v::ILogging& mLogging;
+
+        Backlight mBacklight{GPIO_NUM_4};
 
         static constexpr St7789v::Esp32::SpiBusConfig GPIO_CONFIG_BASE{.mosi = GPIO_NUM_2,
                                                   .sclk = GPIO_NUM_0,
