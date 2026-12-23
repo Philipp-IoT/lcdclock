@@ -1,3 +1,9 @@
+# [2.2.0](https://github.com/Philipp-IoT/lcdclock/compare/v2.1.1...v2.2.0) (2026-12-23)
+
+### Features
+
+* Add button for status and wifi reset ([8ebaed1](https://github.com/Philipp-IoT/lcdclock/commit/8ebaed118b298d08d199575ff1487edb6f33ae4d))
+
 ## [2.1.1](https://github.com/Philipp-IoT/lcdclock/compare/v2.1.0...v2.1.1) (2026-12-23)
 
 ### Performance Improvements
