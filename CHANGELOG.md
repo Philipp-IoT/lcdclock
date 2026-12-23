@@ -1,3 +1,9 @@
+## [2.0.1](https://github.com/Philipp-IoT/lcdclock/compare/v2.0.0...v2.0.1) (2026-12-23)
+
+### Bug Fixes
+
+* Reuse decoded display image buffer ([6de5c37](https://github.com/Philipp-IoT/lcdclock/commit/6de5c37c4c95b3f3c86ebf441e2a1f8eafb602d9))
+
 # [2.0.0](https://github.com/Philipp-IoT/lcdclock/compare/v1.0.1...v2.0.0) (2026-12-23)
 
 * feat!: Migrate OTA partition layout ([80354e0](https://github.com/Philipp-IoT/lcdclock/commit/80354e0535bdc704c28bdc789987ab0b5e290215))
