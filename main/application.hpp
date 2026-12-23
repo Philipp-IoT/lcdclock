@@ -84,7 +84,6 @@ namespace Application
         void TaskFunction();
 
         void StateEntryWifiProvisioning();
-        void WriteZlibImage(St7789v::Display& display, const St7789v::Esp32::ZlibImage::Source& source);
 
         ApplicationState StateFunctionNotInitialized();
         ApplicationState StateFunctionWifiProvisioning();

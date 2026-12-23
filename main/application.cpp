@@ -88,16 +88,16 @@ namespace
     };
 
     EspLogging sLogging{};
+
+    void WriteZlibImage(Display& display, const ZlibImage::Source& source, std::span<uint8_t> decodedData)
+    {
+        ZlibImage image{source, decodedData};
+        display.WriteImage(image, 0, 0);
+    }
 }
 
 namespace Application
 {
-
-    void Application::WriteZlibImage(Display& display, const ZlibImage::Source& source)
-    {
-        ZlibImage image{source, mDecodedImageData};
-        display.WriteImage(image, 0, 0);
-    }
 
     Application::Application()
         : mLogging{sLogging}, 
@@ -324,26 +324,26 @@ namespace Application
 
         // Output current second 
         int currentSecond = timeinfo.tm_min % 10;  // Get the last digit of the minute
-        WriteZlibImage(mDisplay, DIGIT_IMAGES[currentSecond].get());
+        WriteZlibImage(mDisplay, DIGIT_IMAGES[currentSecond].get(), mDecodedImageData);
 
         int currentSecond2 = (timeinfo.tm_min / 10) % 10;  // Get the minute tens digit
-        WriteZlibImage(mDisplay2, DIGIT_IMAGES[currentSecond2].get());
+        WriteZlibImage(mDisplay2, DIGIT_IMAGES[currentSecond2].get(), mDecodedImageData);
 
         int second_even = timeinfo.tm_sec % 2;
         if (second_even)
         {
-            WriteZlibImage(mDisplay3, sNixiedot_bg);
+            WriteZlibImage(mDisplay3, sNixiedot_bg, mDecodedImageData);
         }
         else
         {
-            WriteZlibImage(mDisplay3, sNixiedot_on);
+            WriteZlibImage(mDisplay3, sNixiedot_on, mDecodedImageData);
         }
 
         int currentMinute = timeinfo.tm_hour % 10;  // Get the last digit of the hour
-        WriteZlibImage(mDisplay4, DIGIT_IMAGES[currentMinute].get());
+        WriteZlibImage(mDisplay4, DIGIT_IMAGES[currentMinute].get(), mDecodedImageData);
 
         int currentMinute2 = (timeinfo.tm_hour / 10) % 10;  // Get the hour tens digit
-        WriteZlibImage(mDisplay5, DIGIT_IMAGES[currentMinute2].get());
+        WriteZlibImage(mDisplay5, DIGIT_IMAGES[currentMinute2].get(), mDecodedImageData);
 
         return nextState;
     }
