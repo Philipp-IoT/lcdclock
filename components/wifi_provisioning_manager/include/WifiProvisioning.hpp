@@ -10,7 +10,7 @@
 #include <esp_event.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
-#include "provisioning_state.hpp"
+#include "ProvisioningState.hpp"
 #include <string>
 
 namespace wifi::provisioning
@@ -60,7 +60,13 @@ namespace wifi::provisioning
 
         std::string GetQrCodeString() const
         {
-            return mQrCodeString;
+            std::string qrCodeString;
+            if (xSemaphoreTake(mStateMutex, portMAX_DELAY) == pdTRUE)
+            {
+                qrCodeString = mQrCodeString;
+                xSemaphoreGive(mStateMutex);
+            }
+            return qrCodeString;
         }
 
     private:

@@ -31,7 +31,7 @@ namespace {
     inline constexpr TransmissionFrameStatic<0x29, true> cmd16{};  // Display On
 }
 
-namespace St7789v::Dispay1_14A
+namespace St7789v::Display1_14A
 {
     class DisplayConfig : public IDisplayConfig
     {
@@ -65,4 +65,4 @@ namespace St7789v::Dispay1_14A
         );
     };
 
-} // namespace St7789v::Dispay1_14A
+} // namespace St7789v::Display1_14A

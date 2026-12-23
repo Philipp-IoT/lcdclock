@@ -6,7 +6,7 @@
  * @brief Device status screen
  */
 
-#include "status_screen.hpp"
+#include "StatusScreen.hpp"
 
 #include <array>
 #include <cstdio>

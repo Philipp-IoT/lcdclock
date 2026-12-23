@@ -6,9 +6,9 @@
  * @brief Application
  */
 
-#include "application.hpp"
+#include "Application.hpp"
 
-#include "ota_client.hpp"
+#include "OtaClient.hpp"
 
 #include <array>
 #include <ctime>

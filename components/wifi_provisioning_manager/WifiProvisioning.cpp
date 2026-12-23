@@ -24,11 +24,7 @@
 #include <network_provisioning/manager.h>
 #include <network_provisioning/scheme_ble.h>
 
-#include "qrcode.h"
-
-#include "wifi_provisioning.hpp"
-
-#include "provisioning_events.hpp"
+#include "WifiProvisioning.hpp"
 
 namespace {
     const char *TAG = "prov";
@@ -44,7 +40,6 @@ namespace wifi::provisioning
             mState = state;
             xSemaphoreGive(mStateMutex);
         }
-        ProvisoningEventDispatcher::OnProvisioningEvent(state);
     }
 
     ProvisioningState Manager::GetState() const
@@ -311,15 +306,13 @@ namespace wifi::provisioning
                      ",\"transport\":\"%s\"}",
                      PROV_QR_VERSION, name, transport);
         }
-#ifdef CONFIG_EXAMPLE_PROV_SHOW_QR
-        ESP_LOGI(TAG, "Scan this QR code from the provisioning application for Provisioning.");
-        esp_qrcode_config_t cfg = ESP_QRCODE_CONFIG_DEFAULT();
-        esp_qrcode_generate(&cfg, payload);
-#endif /* CONFIG_APP_WIFI_PROV_SHOW_QR */
         ESP_LOGI(TAG, "If QR code is not visible, copy paste the below URL in a browser.\n%s?data=%s", QRCODE_BASE_URL, payload);
 
-        mQrCodeString = std::string{payload};
-
+        if (xSemaphoreTake(mStateMutex, portMAX_DELAY) == pdTRUE)
+        {
+            mQrCodeString = std::string{payload};
+            xSemaphoreGive(mStateMutex);
+        }
     }
 
     void Manager::EventHandler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data)
