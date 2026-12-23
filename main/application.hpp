@@ -8,9 +8,11 @@
 
 #pragma once
 
-#include <cstdint>
 #include <array>
+#include <cstdint>
+#include <optional>
 
+#include <freertos/FreeRTOS.h>
 
 #include "st7789/Display.hpp"
 #include "st7789/ImageStatic.hpp"
@@ -19,6 +21,8 @@
 #include "st7789/ZlibImage.hpp"
 #include "st7789/displays/Display1_14A.hpp"
 
+#include "status_screen.hpp"
+#include "TextScreen.hpp"
 #include "wifi_provisioning.hpp"
 
 #include "nixie/img_0.hpp"
@@ -85,6 +89,9 @@ namespace Application
 
         void StateEntryWifiProvisioning();
 
+        // Set the timezone and start requesting the time from the server
+        void StartTimeSync();
+
         ApplicationState StateFunctionNotInitialized();
         ApplicationState StateFunctionWifiProvisioning();
         ApplicationState StateFunctionTimeNotSynced();
@@ -92,6 +99,12 @@ namespace Application
 
         uint32_t mLastCycleTime{0};                                  ///< Last cycle time in milliseconds
         ApplicationState mState{ApplicationState::NOT_INITIALIZED};  ///< Current application state
+
+        static constexpr uint32_t STATUS_HOLD_TIME_MS{10000};  ///< Status stays visible this long once connected
+
+        bool mSntpStarted{false};                   ///< SNTP client has been set up
+        bool mTimeSynced{false};                    ///< Time has been received from the server
+        std::optional<TickType_t> mConnectedSince;  ///< Start of the current Wi-Fi connection during boot
 
         St7789v::ILogging& mLogging;
 
@@ -119,10 +132,13 @@ namespace Application
 
         static constexpr St7789v::Dispay1_14A::DisplayConfig sDisplayConfig{St7789v::Dispay1_14A::DisplayConfig()};  ///< Display configuration
 
-        /// Reused decoded image storage; avoids large transient allocations during OTA
-        std::array<uint8_t, sDisplayConfig.GetWidth() * sDisplayConfig.GetHeight() * 2> mDecodedImageData{};
+        /// Shared by the clock images and the status text, content is only valid until the next one is drawn
+        St7789v::ImageStatic<sDisplayConfig.GetWidth(), sDisplayConfig.GetHeight()> mImageBuffer{};
 
         wifi::provisioning::Manager& mProvisioningManager{wifi::provisioning::Manager::GetInstance()};  ///< Reference to the Wi-Fi provisioning manager
+
+        TextScreen::TextScreen mTextScreen{mImageBuffer};                             ///< Text rendering
+        StatusScreen::StatusScreen mStatusScreen{mTextScreen, mProvisioningManager};  ///< Boot status
 
         const std::array<std::reference_wrapper<const St7789v::Esp32::ZlibImage::Source>, 10> DIGIT_IMAGES = {
             std::cref(sNixie0), std::cref(sNixie1), std::cref(sNixie2),

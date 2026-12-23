@@ -1,0 +1,126 @@
+/**
+ * @file
+ * @date 2026-12-23
+ * @author Philipp Bolte (philipp@bolte.engineer)
+ *
+ * @brief Text screen rendered into an image
+ */
+
+#include "TextScreen.hpp"
+
+#include <array>
+#include <cctype>
+#include <cstdint>
+
+namespace
+{
+    constexpr int GLYPH_WIDTH = 5;
+    constexpr int GLYPH_HEIGHT = 7;
+    constexpr int SCALE = 2;
+    constexpr int CHAR_ADVANCE = (GLYPH_WIDTH + 1) * SCALE;
+    constexpr int LINE_ADVANCE = (GLYPH_HEIGHT + 3) * SCALE;
+    constexpr int MARGIN = 6;
+
+    constexpr uint16_t COLOR_BACKGROUND = 0x0000;
+    constexpr uint16_t COLOR_TEXT = 0xFFFF;
+
+    /// One byte per column, least significant bit is the top row
+    using Glyph = std::array<uint8_t, GLYPH_WIDTH>;
+
+    constexpr std::string_view CHARACTERS = " .:-+0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    constexpr std::array<Glyph, CHARACTERS.size()> GLYPHS{{
+        {0x00, 0x00, 0x00, 0x00, 0x00},  // space
+        {0x00, 0x60, 0x60, 0x00, 0x00},  // .
+        {0x00, 0x36, 0x36, 0x00, 0x00},  // :
+        {0x08, 0x08, 0x08, 0x08, 0x08},  // -
+        {0x08, 0x08, 0x3E, 0x08, 0x08},  // +
+        {0x3E, 0x51, 0x49, 0x45, 0x3E},  // 0
+        {0x00, 0x42, 0x7F, 0x40, 0x00},  // 1
+        {0x42, 0x61, 0x51, 0x49, 0x46},  // 2
+        {0x21, 0x41, 0x45, 0x4B, 0x31},  // 3
+        {0x18, 0x14, 0x12, 0x7F, 0x10},  // 4
+        {0x27, 0x45, 0x45, 0x45, 0x39},  // 5
+        {0x3C, 0x4A, 0x49, 0x49, 0x30},  // 6
+        {0x01, 0x71, 0x09, 0x05, 0x03},  // 7
+        {0x36, 0x49, 0x49, 0x49, 0x36},  // 8
+        {0x06, 0x49, 0x49, 0x29, 0x1E},  // 9
+        {0x7E, 0x11, 0x11, 0x11, 0x7E},  // A
+        {0x7F, 0x49, 0x49, 0x49, 0x36},  // B
+        {0x3E, 0x41, 0x41, 0x41, 0x22},  // C
+        {0x7F, 0x41, 0x41, 0x22, 0x1C},  // D
+        {0x7F, 0x49, 0x49, 0x49, 0x41},  // E
+        {0x7F, 0x09, 0x09, 0x09, 0x01},  // F
+        {0x3E, 0x41, 0x49, 0x49, 0x7A},  // G
+        {0x7F, 0x08, 0x08, 0x08, 0x7F},  // H
+        {0x00, 0x41, 0x7F, 0x41, 0x00},  // I
+        {0x20, 0x40, 0x41, 0x3F, 0x01},  // J
+        {0x7F, 0x08, 0x14, 0x22, 0x41},  // K
+        {0x7F, 0x40, 0x40, 0x40, 0x40},  // L
+        {0x7F, 0x02, 0x0C, 0x02, 0x7F},  // M
+        {0x7F, 0x04, 0x08, 0x10, 0x7F},  // N
+        {0x3E, 0x41, 0x41, 0x41, 0x3E},  // O
+        {0x7F, 0x09, 0x09, 0x09, 0x06},  // P
+        {0x3E, 0x41, 0x51, 0x21, 0x5E},  // Q
+        {0x7F, 0x09, 0x19, 0x29, 0x46},  // R
+        {0x46, 0x49, 0x49, 0x49, 0x31},  // S
+        {0x01, 0x01, 0x7F, 0x01, 0x01},  // T
+        {0x3F, 0x40, 0x40, 0x40, 0x3F},  // U
+        {0x1F, 0x20, 0x40, 0x20, 0x1F},  // V
+        {0x3F, 0x40, 0x38, 0x40, 0x3F},  // W
+        {0x63, 0x14, 0x08, 0x14, 0x63},  // X
+        {0x07, 0x08, 0x70, 0x08, 0x07},  // Y
+        {0x61, 0x51, 0x49, 0x45, 0x43},  // Z
+    }};
+}
+
+namespace TextScreen
+{
+    void TextScreen::Generate(std::span<const std::string_view> lines)
+    {
+        Clear();
+
+        int y = MARGIN;
+        for (const auto line : lines)
+        {
+            int x = MARGIN;
+            for (const char character : line)
+            {
+                DrawCharacter(character, x, y);
+                x += CHAR_ADVANCE;
+            }
+            y += LINE_ADVANCE;
+        }
+    }
+
+    void TextScreen::Clear()
+    {
+        for (int y = 0; y < mImage.GetHeight(); ++y)
+        {
+            for (int x = 0; x < mImage.GetWidth(); ++x)
+            {
+                mImage.SetPixel(x, y, COLOR_BACKGROUND);
+            }
+        }
+    }
+
+    void TextScreen::DrawCharacter(char character, int xStart, int yStart)
+    {
+        const auto index = CHARACTERS.find(static_cast<char>(std::toupper(static_cast<unsigned char>(character))));
+        if (index == std::string_view::npos)
+        {
+            return;
+        }
+
+        for (int x = 0; x < GLYPH_WIDTH * SCALE; ++x)
+        {
+            for (int y = 0; y < GLYPH_HEIGHT * SCALE; ++y)
+            {
+                if (GLYPHS[index][x / SCALE] & (1U << (y / SCALE)))
+                {
+                    mImage.SetPixel(xStart + x, yStart + y, COLOR_TEXT);
+                }
+            }
+        }
+    }
+}
