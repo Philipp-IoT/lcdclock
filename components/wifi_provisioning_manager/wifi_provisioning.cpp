@@ -318,8 +318,11 @@ namespace wifi::provisioning
 #endif /* CONFIG_APP_WIFI_PROV_SHOW_QR */
         ESP_LOGI(TAG, "If QR code is not visible, copy paste the below URL in a browser.\n%s?data=%s", QRCODE_BASE_URL, payload);
 
-        mQrCodeString = std::string{payload};
-
+        if (xSemaphoreTake(mStateMutex, portMAX_DELAY) == pdTRUE)
+        {
+            mQrCodeString = std::string{payload};
+            xSemaphoreGive(mStateMutex);
+        }
     }
 
     void Manager::EventHandler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data)
