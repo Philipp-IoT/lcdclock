@@ -16,5 +16,3 @@ add_custom_command(
     COMMENT "Preparing the image converter Python environment"
 )
 add_custom_target(prepare_image_converter DEPENDS ${IMAGE_CONVERTER_VENV_STAMP})
-add_dependencies(generate_images prepare_image_converter)
-add_dependencies(generate_images_nixie prepare_image_converter)
