@@ -10,7 +10,8 @@
     "customizations": {
         "vscode": {
             "extensions": [
-                "espressif.esp-idf-extension"
+                "espressif.esp-idf-extension",
+                "ms-vscode.cpptools"
             ],
             "settings": {
                 // "idf.espIdfPath": "${env:IDF_PATH}",
