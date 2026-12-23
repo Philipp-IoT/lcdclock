@@ -1,3 +1,18 @@
+# [2.0.0](https://github.com/Philipp-IoT/lcdclock/compare/v1.0.1...v2.0.0) (2026-12-23)
+
+* feat!: Migrate OTA partition layout ([80354e0](https://github.com/Philipp-IoT/lcdclock/commit/80354e0535bdc704c28bdc789987ab0b5e290215))
+
+### Features
+
+* Add OTA client component ([37e81aa](https://github.com/Philipp-IoT/lcdclock/commit/37e81aaa98f4431df6abac14a99a1943e5f9f314))
+* Integrate OTA checks into application ([bb0d783](https://github.com/Philipp-IoT/lcdclock/commit/bb0d78393375a501349c82f3f4f04e4bdde1f56b))
+
+### BREAKING CHANGES
+
+* The NVS, otadata, and phy_init offsets change.
+  Perform a full flash with the new partition table; provisioning and
+  OTA state from the previous layout are not preserved.
+
 ## [1.0.1](https://github.com/Philipp-IoT/lcdclock/compare/v1.0.0...v1.0.1) (2026-12-22)
 
 ### Bug Fixes
