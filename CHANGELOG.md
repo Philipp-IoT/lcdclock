@@ -1,3 +1,9 @@
+# [2.1.0](https://github.com/Philipp-IoT/lcdclock/compare/v2.0.1...v2.1.0) (2026-12-23)
+
+### Features
+
+* Status screen at start ([e440b9e](https://github.com/Philipp-IoT/lcdclock/commit/e440b9ea2e8b9862bbbea5b2ae4dfb62a6eb5941))
+
 ## [2.0.1](https://github.com/Philipp-IoT/lcdclock/compare/v2.0.0...v2.0.1) (2026-12-23)
 
 ### Bug Fixes
