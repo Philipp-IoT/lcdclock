@@ -1,3 +1,11 @@
 idf_component_register(SRCS "main.cpp" "application.cpp"
                        INCLUDE_DIRS "."
-                       REQUIRES ota_client)
+                       REQUIRES esp_driver_gpio
+                                esp_driver_ledc
+                                ota_client
+                                qr_screen
+                                status_led
+                                st7789v
+                                theme_lcd
+                                theme_nixie
+                                wifi_provisioning_manager)
