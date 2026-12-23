@@ -9,16 +9,15 @@
 
 #include <cstdint>
 #include <span>
-#include <vector>
 
 namespace St7789v::Esp32
 {
 
     /**
-     * @brief Owns the decoded form of a zlib-compressed RGB565 image
+     * @brief Decodes a zlib-compressed RGB565 image into caller-provided storage
      *
-     * The source only describes persistent compressed asset data. This adapter
-     * exposes decoded pixels through the regular image interface.
+     * The source only describes persistent compressed asset data. The caller
+     * owns the decoded pixel storage and can reuse it for subsequent images.
      */
     class ZlibImage final : public IImageConst
     {
@@ -30,7 +29,14 @@ namespace St7789v::Esp32
             std::span<const uint8_t> data;
         };
 
-        explicit ZlibImage(const Source& source);
+        /**
+         * @brief Decode an image without allocating heap memory
+         *
+         * @param source Persistent compressed image asset
+         * @param decodedData Buffer for width * height * 2 decoded bytes. It
+         *        must remain valid while this image is used.
+         */
+        ZlibImage(const Source& source, std::span<uint8_t> decodedData);
 
         uint16_t GetWidth() const override { return mWidth; }
         uint16_t GetHeight() const override { return mHeight; }
@@ -39,7 +45,7 @@ namespace St7789v::Esp32
     private:
         uint16_t mWidth;
         uint16_t mHeight;
-        std::vector<uint8_t> mData;
+        std::span<uint8_t> mData;
     };
 
 }  // namespace St7789v::Esp32
