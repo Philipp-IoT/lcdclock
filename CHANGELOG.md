@@ -1,3 +1,13 @@
+## [2.2.1](https://github.com/Philipp-IoT/lcdclock/compare/v2.2.0...v2.2.1) (2026-12-23)
+
+### Bug Fixes
+
+* Protect QR payload to prevent data race ([f4fa175](https://github.com/Philipp-IoT/lcdclock/commit/f4fa1759eda63e8de7c24f1713c1a77e4fba60b5))
+
+### Performance Improvements
+
+* Render QR code into the shared image buffer ([99116f9](https://github.com/Philipp-IoT/lcdclock/commit/99116f917a13bdbb95ab642503066c532a81c7c6))
+
 # [2.2.0](https://github.com/Philipp-IoT/lcdclock/compare/v2.1.1...v2.2.0) (2026-12-23)
 
 ### Features
