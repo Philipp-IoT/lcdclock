@@ -151,15 +151,14 @@ namespace Application
 
     void ClockDisplay::DrawQrCode(const std::string& qrCode)
     {
-        static St7789v::ImageStatic<sDisplayConfig.GetWidth(), sDisplayConfig.GetHeight()> qrCodeImage;
-
         ESP_LOGI(TAG, "QR code string: %s", qrCode.c_str());
-        QrScreen::QrScreen qrScreen(qrCodeImage);
 
+        // The QR code does not cover the whole image
+        std::ranges::fill(mImageBuffer.GetBuffer(), 0);
+
+        QrScreen::QrScreen qrScreen{mImageBuffer};
         qrScreen.Generate(qrCode);
-
-        IImageConst& qrImage = qrScreen.GetImage();
-        mDisplays[QR_CODE_POSITION].WriteImage(qrImage, 0, 0);
+        mDisplays[QR_CODE_POSITION].WriteImage(qrScreen.GetImage(), 0, 0);
     }
 
     void ClockDisplay::ShowTime(const tm& time)

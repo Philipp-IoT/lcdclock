@@ -84,7 +84,7 @@ namespace Application
             POSITION_COUNT,
         };
 
-        static constexpr Position STATUS_POSITION{HOUR_TENS};    ///< Shows the status and messages
+        static constexpr Position STATUS_POSITION{HOUR_TENS};     ///< Shows the status and messages
         static constexpr Position QR_CODE_POSITION{MINUTE_ONES};  ///< Shows the QR code for provisioning
 
         // Blank all displays except the status display, overwrites the image buffer
@@ -93,6 +93,7 @@ namespace Application
         // Decode an image into the image buffer and write it to a display
         void DrawImage(Position position, const St7789v::Esp32::ZlibImage::Source& source);
 
+        // Overwrites the image buffer
         void DrawQrCode(const std::string& qrCode);
         void DrawStatus(const StatusScreen::Status& status);
 
@@ -129,7 +130,7 @@ namespace Application
 
         static constexpr St7789v::Dispay1_14A::DisplayConfig sDisplayConfig{St7789v::Dispay1_14A::DisplayConfig()};  ///< Display configuration
 
-        /// Shared by the clock images and the status text, content is only valid until the next one is drawn
+        /// Shared by the clock images, the status text and the QR code, content is only valid until the next one is drawn
         St7789v::ImageStatic<sDisplayConfig.GetWidth(), sDisplayConfig.GetHeight()> mImageBuffer{};
 
         TextScreen::TextScreen mTextScreen{mImageBuffer};        ///< Text rendering
