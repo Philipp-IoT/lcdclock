@@ -5,6 +5,3 @@ managed_components/**
 sdkconfig
 sdkconfig.old
 dependencies.lock
-
-# Local reference documents (for example, datasheets)
-doc/
