@@ -131,14 +131,20 @@ namespace Application
 
     StatusScreen::Status Application::GetStatus() const
     {
+        const auto wifiState = mProvisioningManager.GetState();
         esp_netif_ip_info_t ipInfo{};
-        esp_netif_t* netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
-        if (netif != nullptr)
+
+        // The network interface API crashes until the Wi-Fi task has initialized it
+        if (wifiState == ProvisioningState::CONNECTED)
         {
-            esp_netif_get_ip_info(netif, &ipInfo);
+            esp_netif_t* netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+            if (netif != nullptr)
+            {
+                esp_netif_get_ip_info(netif, &ipInfo);
+            }
         }
 
-        return {mProvisioningManager.GetState(), ipInfo.ip.addr, mState == ApplicationState::TIME_SYNCED};
+        return {wifiState, ipInfo.ip.addr, mState == ApplicationState::TIME_SYNCED};
     }
 
     bool Application::IsStatusHeld() const
