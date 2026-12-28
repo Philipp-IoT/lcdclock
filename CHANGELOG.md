@@ -1,3 +1,9 @@
+## [2.2.2](https://github.com/Philipp-IoT/lcdclock/compare/v2.2.1...v2.2.2) (2026-12-28)
+
+### Bug Fixes
+
+* Only read network info if connected to prevent crash due to uninitilized resource ([fe063de](https://github.com/Philipp-IoT/lcdclock/commit/fe063dec0f6fae536536324c49e30a5209472b6f))
+
 ## [2.2.1](https://github.com/Philipp-IoT/lcdclock/compare/v2.2.0...v2.2.1) (2026-12-23)
 
 ### Bug Fixes
