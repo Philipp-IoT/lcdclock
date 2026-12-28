@@ -1,4 +1,4 @@
 idf_component_register(SRCS "TextScreen.cpp"
-                    INCLUDE_DIRS "include"
+                    INCLUDE_DIRS "."
                     REQUIRES "st7789v"
                     )
