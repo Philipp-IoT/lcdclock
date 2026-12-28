@@ -2,13 +2,24 @@
 
 Firmware for an ESP32-C6-based clock with five ST7789 displays. It features LCD and Nixie themes, Wi-Fi provisioning, and network time synchronization.
 
+![Rendering of the LCD clock controller board](docs/lcdclock_readme.jpg)
+
 ## Purpose
 
 This is a personal playground project for learning and experimentation, with a focus on embedded C++.
 
-## Button
+## Hardware
 
-The BOOT button (GPIO9) is read while the firmware is running:
+The schematics and layouts for the clock are designed using KiCAD. Currently, they are not open source.
+If you ask kindly, the chances are high, that I will share the resources with you.
+
+## How To Build
+
+Use the `esp-devenv` Docker container to build, flash and debug the software.
+
+## How To Use
+
+After power-up, the `BOOT` button has two functions:
 
 - **Short press:** show the status screen for 10 seconds.
 - **Hold for 5 seconds:** erase the Wi-Fi credentials and restart into provisioning.
