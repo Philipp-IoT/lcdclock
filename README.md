@@ -17,6 +17,18 @@ If you ask kindly, the chances are high, that I will share the resources with yo
 
 Use the `esp-devenv` Docker container to build, flash and debug the software.
 
+## How To Test
+
+The unit tests use GoogleTest and run on the host, ESP-IDF is not required:
+
+```sh
+cmake -S test -B test/build
+cmake --build test/build --parallel
+ctest --test-dir test/build --output-on-failure --no-tests=error
+```
+
+A test is placed next to its source file as `SourceName.cxx`, for example `Version.cxx` for `Version.cpp`, and is added to `test/CMakeLists.txt`.
+
 ## How To Use
 
 After power-up, the `BOOT` button has two functions:
