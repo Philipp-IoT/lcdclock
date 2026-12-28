@@ -8,8 +8,24 @@ on:
       - main
 
 jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -S test -B test/build
+      - name: Build
+        run: cmake --build test/build --parallel
+      - name: Run unit tests
+        run: ctest --test-dir test/build --output-on-failure --no-tests=error
+
   build:
     name: Build and create release
+    needs: test
     runs-on: lcdclock
     container:
       image: localhost:5000/buildenv-esp:1.3.2
