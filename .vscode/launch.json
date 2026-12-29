@@ -16,6 +16,17 @@
       "name": "Python: img_converter",
       "request": "launch",
       "program": "${workspaceFolder}/tools/img_converter/img_converter.py"
+    },
+    {
+      "type": "cppdbg",
+      "name": "Debug unit tests: Version",
+      "request": "launch",
+      "program": "${workspaceFolder}/test/build/version_test",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/gdb",
+      "preLaunchTask": "Build unit tests"
     }
   ]
 }

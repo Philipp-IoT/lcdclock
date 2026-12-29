@@ -85,6 +85,7 @@
     "clangd.arguments": [
         "--query-driver=${config:idf.toolsPath}/riscv32-esp-elf/*/riscv32-esp-elf/bin/riscv32-esp-elf-g++"
     ],
+    "testMate.cpp.test.executables": "test/build/*_test",
     "doxdocgen.generic.useGitUserEmail": true,
     "doxdocgen.generic.useGitUserName": true,
     "doxdocgen.file.fileTemplate": "@file ", // Use empty file tag prevents inconsistencies when renaming! Doxygen will insert file name by itself.

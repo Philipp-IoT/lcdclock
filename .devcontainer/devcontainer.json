@@ -12,6 +12,7 @@
             "extensions": [
                 "espressif.esp-idf-extension",
                 "ms-vscode.cpptools",
+                "matepek.vscode-catch2-test-adapter",
                 "Anthropic.claude-code"
             ],
             "settings": {
