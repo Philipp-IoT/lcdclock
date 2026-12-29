@@ -9,7 +9,7 @@ jobs:
     name: Build and attach release firmware
     runs-on: lcdclock
     container:
-      image: localhost:5000/buildenv-esp:1.3.2
+      image: localhost:5000/buildenv-esp:1.5.0
     permissions:
       contents: write
     steps:
