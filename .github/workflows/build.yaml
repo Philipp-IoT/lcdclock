@@ -10,18 +10,25 @@ on:
 jobs:
   test:
     name: Unit tests
-    runs-on: ubuntu-latest
+    runs-on: lcdclock
+    container:
+      image: localhost:5000/buildenv-esp:1.3.2
     permissions:
       contents: read
     steps:
       - name: Check out the repo
         uses: actions/checkout@v7
+      - name: Trust the checked-out repository
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Configure
         run: cmake -S test -B test/build
       - name: Build
         run: cmake --build test/build --parallel
       - name: Run unit tests
         run: ctest --test-dir test/build --output-on-failure --no-tests=error
+      - name: Restore workspace ownership
+        if: always()
+        run: chown -R --reference="$GITHUB_WORKSPACE/.." "$GITHUB_WORKSPACE"
 
   build:
     name: Build and create release
