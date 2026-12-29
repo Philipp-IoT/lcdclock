@@ -19,7 +19,9 @@ Use the `esp-devenv` Docker container to build, flash and debug the software.
 
 ## How To Test
 
-The unit tests use GoogleTest and run on the host, ESP-IDF is not required:
+The unit tests use GoogleTest and run natively in the `esp-devenv` container, no clock is required. CI runs them in the same environment.
+
+In the VS Code dev container, run **Tasks: Run Test Task** to build and run them, or start the **Debug unit tests: Version** configuration to step through them (requires `gdb` in the container). On the command line:
 
 ```sh
 cmake -S test -B test/build

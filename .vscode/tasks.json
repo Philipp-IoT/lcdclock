@@ -9,6 +9,40 @@
                 "cwd": "${workspaceFolder}"
             },
             "problemMatcher": []
+        },
+        {
+            "label": "Configure unit tests",
+            "type": "shell",
+            "command": "cmake -S test -B test/build",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Build unit tests",
+            "type": "shell",
+            "command": "cmake --build test/build --parallel",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "Configure unit tests",
+            "group": "build",
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "Run unit tests",
+            "type": "shell",
+            "command": "ctest --test-dir test/build --output-on-failure --no-tests=error",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "Build unit tests",
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "problemMatcher": []
         }
     ]
 }
